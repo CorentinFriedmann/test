@@ -53,7 +53,7 @@
 | T-042 | Spécification des corrections du prototype avant le nouvel essai P2 (guidage, son, menace visible, partie courte) | game-designer | T-037 | VALIDÉ AVEC RÉSERVES |
 | T-043 | Réalisation des corrections du prototype P2 et nouvelle version jouable | gameplay-programmer | T-042 | VALIDÉ AVEC RÉSERVES |
 | T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | VALIDÉ AVEC RÉSERVES |
-| T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | EN COURS |
+| T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | EN REVUE BOSS |
 | T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | À FAIRE |
 | T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | À FAIRE |
 
@@ -588,7 +588,7 @@
 - **Contexte / références** : Choix du propriétaire du 2026-11-30 (`production/DECISIONS.md`) après la porte P2 échouée (`production/validations/PORTE_P2_ESSAI2.md`). Source à réécrire : `docs/vision/CONCEPTS.md` §3 (B.1 à B.13, écrit pour Unreal et le photoréalisme). Socle web réutilisable : `docs/tech/ADR_PIVOT_WEB.md`, `docs/tech/ARCHITECTURE.md`. ESTRAN est arrêté, pas supprimé. Revue de la Boss obligatoire (concept et critère de lecture). Mode économe.
 
 ### T-045 : Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin
-- **Assigné à** : `game-designer` · **Revue de pôle** : game-director · **Dépend de** : T-044 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN COURS
+- **Assigné à** : `game-designer` · **Revue de pôle** : game-director · **Dépend de** : T-044 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN REVUE BOSS
 - **Livrables** :
   - `docs/design/B1_SPEC.md`
   - `docs/design/data/b1_*.csv`
