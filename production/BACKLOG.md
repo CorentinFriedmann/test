@@ -52,7 +52,7 @@
 | T-041 | Chronométrage dans le cloud de la simulation par pas et du chargement | qa-lead | T-040 | VALIDÉ AVEC RÉSERVES |
 | T-042 | Spécification des corrections du prototype avant le nouvel essai P2 (guidage, son, menace visible, partie courte) | game-designer | T-037 | VALIDÉ AVEC RÉSERVES |
 | T-043 | Réalisation des corrections du prototype P2 et nouvelle version jouable | gameplay-programmer | T-042 | VALIDÉ AVEC RÉSERVES |
-| T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | EN COURS |
+| T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | EN REVUE BOSS |
 | T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | À FAIRE |
 | T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | À FAIRE |
 | T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | À FAIRE |
@@ -572,7 +572,7 @@
 - **Contexte / références** : Suite de la porte P2 non concluante (production/validations/PORTE_P2.md). La Coordination publiera ensuite game/dist/estran-p2.html au même lien que le prototype. Mode économe.
 
 ### T-044 : Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1
-- **Assigné à** : `game-director` · **Dépend de** : aucune · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN COURS
+- **Assigné à** : `game-director` · **Dépend de** : aucune · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN REVUE BOSS
 - **Livrables** :
   - `docs/vision/CONCEPT_B_WEB.md`
 - **Critères d'acceptation** :
