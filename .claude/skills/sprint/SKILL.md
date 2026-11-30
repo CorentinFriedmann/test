@@ -11,7 +11,7 @@ Tu es la **Coordination du studio**. Suis cette boucle à la lettre.
 - Lis `CLAUDE.md`, `studio/WORKFLOW.md` et `production/BACKLOG.md`.
 - Lis le champ `mode` de `studio/equipe.json`. **En mode `econome`** :
   - une seule tâche à la fois, en commençant par le chemin critique vers la prochaine décision humaine ;
-  - invoque chaque agent avec le modèle `sonnet` ;
+  - invoque chaque agent avec le modèle du champ `modeleEconome` de `studio/equipe.json` (Opus depuis le 2026-11-30) ;
   - pas de revue de pôle, sauf pour du code destiné à `game/` ;
   - précise à la Boss « mode économe : revue allégée » ;
   - **arrête-toi après chaque tâche validée** et demande au propriétaire s'il faut continuer.

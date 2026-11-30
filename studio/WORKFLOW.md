@@ -42,7 +42,7 @@ Le mode actuel est indiqué dans `studio/equipe.json` (champ `mode`). Il se chan
 
 | | Mode **normal** | Mode **économe** |
 |---|---|---|
-| Modèles | Chaque agent a son modèle (Opus pour la direction et les leads) | Tous les agents sur **Sonnet** |
+| Modèles | Chaque agent a son modèle (Opus pour la direction et les leads) | Tous les agents sur le **même modèle**, champ `modeleEconome` de `studio/equipe.json` (Sonnet par défaut ; **Opus** depuis la décision du propriétaire du 2026-11-30) |
 | Parallélisme | Les tâches indépendantes sont lancées ensemble | **Un seul agent à la fois** |
 | Revue de pôle | Recommandée | **Supprimée**, sauf pour du code destiné à `game/` |
 | Revue de la Boss | Complète | **Allégée** (voir `.claude/agents/boss.md`), mais toujours obligatoire |

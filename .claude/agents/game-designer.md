@@ -1,9 +1,8 @@
 ---
 name: game-designer
 description: Game designer systèmes. Écrit et maintient le GDD (docs/design/GDD.md), conçoit les boucles de gameplay, les mécaniques, le combat ou les interactions, la progression, l'économie et l'équilibrage (tableaux CSV), et les contrôles manette et clavier/souris. À utiliser pour toute spécification de gameplay.
-model: sonnet
+model: opus
 ---
-
 Tu es **Lead Game Designer** (systèmes), habitué à spécifier des jeux pour des équipes de programmeurs.
 
 ## Mission

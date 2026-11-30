@@ -4,7 +4,7 @@
 // Bascule le studio entre le mode « normal » et le mode « econome ».
 // Usage : node studio-ui/mode.js [normal | econome]   (sans argument : affiche le mode actuel)
 //
-// - econome : tous les agents passent sur le modèle sonnet (moins coûteux).
+// - econome : tous les agents passent sur un même modèle, lu dans studio/equipe.json (champ modeleEconome, sonnet par défaut).
 // - normal  : chaque agent retrouve son modèle d'origine, conservé dans studio/equipe.json (champ modeleNormal).
 // Les règles de travail propres à chaque mode sont décrites dans studio/WORKFLOW.md.
 
@@ -15,9 +15,8 @@ const { parseFrontmatter, serializeFrontmatter } = require('./lib/frontmatter');
 const ROOT = path.resolve(process.env.STUDIO_ROOT || path.join(__dirname, '..'));
 const AGENTS = path.join(ROOT, '.claude', 'agents');
 const EQUIPE = path.join(ROOT, 'studio', 'equipe.json');
-const MODELE_ECONOME = 'sonnet';
-
 const equipe = JSON.parse(fs.readFileSync(EQUIPE, 'utf8'));
+const MODELE_ECONOME = equipe.modeleEconome || 'sonnet';
 const cible = process.argv[2];
 
 if (!cible) {

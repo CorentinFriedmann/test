@@ -37,7 +37,7 @@ Le processus détaillé est dans `studio/WORKFLOW.md` et l'organigramme dans `st
 Avant de lancer des agents, lis le champ `mode` de `studio/equipe.json`. En mode `econome`, applique les règles
 de la section « Modes de fonctionnement » de `studio/WORKFLOW.md` :
 - un seul agent à la fois ;
-- modèle Sonnet ;
+- modèle unique donné par le champ `modeleEconome` de `studio/equipe.json` (Opus depuis la décision du propriétaire du 2026-11-30) ;
 - revue allégée de la Boss ;
 - arrêt après chaque tâche validée, pour demander au propriétaire s'il faut continuer.
 
