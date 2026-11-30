@@ -1,7 +1,8 @@
 # Backlog de production
 
 > Tenu par `producer`. Statuts : À FAIRE · EN COURS · EN REVUE BOSS · VALIDÉ · VALIDÉ AVEC RÉSERVES · À CORRIGER · BLOQUÉ · ABANDONNÉ (voir `studio/WORKFLOW.md`).
-> **Essai ESTRAN « une marée » (voie web)** : chemin critique jusqu'à la porte P2 = T-005, T-006, T-029, T-030, T-031, T-024, T-032, T-033, dans cet ordre, un agent à la fois. Tout le reste est hors chemin P2 (voir `production/ROADMAP.md`).
+> **Essai B1, DERNIÈRE POSITION CONNUE (voie web, depuis le 2026-11-30)** : chemin critique = T-044, T-045, T-046, T-047, dans cet ordre, un agent à la fois, puis essai du propriétaire (minute et raison de l'arrêt) et verdict de la Boss. Les tâches propres à ESTRAN sont ABANDONNÉES ou gelées (BLOQUÉ) ; ESTRAN reste dans l'historique Git (dernier commit ESTRAN `a235d493b92ff8a82790ab11e359a49bae49d137`, voir T-046).
+> Historique : **Essai ESTRAN « une marée » (voie web)** : chemin critique jusqu'à la porte P2 = T-005, T-006, T-029, T-030, T-031, T-024, T-032, T-033, dans cet ordre, un agent à la fois. Tout le reste est hors chemin P2 (voir `production/ROADMAP.md`).
 > Seule la `boss` peut poser `VALIDÉ` ou `À CORRIGER`.
 
 ## Vue d'ensemble : Sprint 0 (Jalon M0 Concept, puis début de M1)
@@ -14,25 +15,25 @@
 | T-004 | Choix du concept (Go / No-Go) | boss | T-001, T-002, T-003, T-015, T-023, T-026, T-027 | VALIDÉ |
 | T-005 | Piliers et pitch final (ESTRAN « une marée ») | game-director | T-004 | VALIDÉ AVEC RÉSERVES |
 | T-006 | GDD « une marée » et tranche P2 | game-designer | T-005 | VALIDÉ AVEC RÉSERVES |
-| T-007 | Bible artistique (rendu stylisé atmosphérique) | art-director | T-005, T-033 | À FAIRE |
-| T-008 | Bible narrative (textes, sans voix) | narrative-designer | T-005, T-033 | À FAIRE |
-| T-009 | Direction audio (synthèse Web Audio, sans doublage) | audio-director | T-031, T-033 | À FAIRE |
-| T-010 | Plan de la tranche verticale et registre des risques | producer | T-033 | À FAIRE |
+| T-007 | Bible artistique (rendu stylisé atmosphérique) | art-director | T-005, T-033 | ABANDONNÉ |
+| T-008 | Bible narrative (textes, sans voix) | narrative-designer | T-005, T-033 | ABANDONNÉ |
+| T-009 | Direction audio (synthèse Web Audio, sans doublage) | audio-director | T-031, T-033 | ABANDONNÉ |
+| T-010 | Plan de la tranche verticale et registre des risques | producer | T-033 | ABANDONNÉ |
 | T-011 | Squelette du projet UE5 et pipeline CI | build-engineer | T-003 | ABANDONNÉ |
 | T-012 | Plan de portage et de certification | platform-engineer | T-003 | ABANDONNÉ |
-| T-013 | Stratégie de test et de qualité (web) | qa-lead | T-032 | À FAIRE |
-| T-014 | Principes UX/UI et accessibilité (web) | ui-ux-designer | T-033 | À FAIRE |
+| T-013 | Stratégie de test et de qualité (web) | qa-lead | T-032 | BLOQUÉ |
+| T-014 | Principes UX/UI et accessibilité (web) | ui-ux-designer | T-033 | ABANDONNÉ |
 | T-015 | Chiffrage des 3 concepts et pistes de financement | business-affairs | T-001, T-002, T-003, T-019, T-021 | VALIDÉ AVEC RÉSERVES |
-| T-016 | Moodboards et key art du concept retenu | concept-artist | T-007 | À FAIRE |
-| T-017 | Plan de localisation (FR et EN) | localization-manager | T-008 | À FAIRE |
+| T-016 | Moodboards et key art du concept retenu | concept-artist | T-007 | ABANDONNÉ |
+| T-017 | Plan de localisation (FR et EN) | localization-manager | T-008 | ABANDONNÉ |
 | T-018 | Services en ligne et télémétrie | online-engineer | T-003, T-005 | ABANDONNÉ |
 | T-019 | Corrections et compléments de l'étude de marché | marketing-publishing | aucune | VALIDÉ AVEC RÉSERVES |
 | T-020 | Vérification à la source des chiffres de l'étude de marché | marketing-publishing | T-019 | BLOQUÉ |
 | T-021 | Données de marché par concept et par genre | marketing-publishing | T-001, T-019 | VALIDÉ AVEC RÉSERVES |
-| T-022 | Données de marché par région et par langue | marketing-publishing | aucune | À CORRIGER |
+| T-022 | Données de marché par région et par langue | marketing-publishing | aucune | BLOQUÉ |
 | T-023 | Révision v1.1 des trois concepts | game-director | aucune | VALIDÉ |
 | T-024 | Registre des licences et règles d'usage de l'IA générative (voie web) | business-affairs | aucune | VALIDÉ AVEC RÉSERVES |
-| T-025 | Finitions de l'étude de marché v2 (scénarios, sources, étiquettes) | marketing-publishing | aucune | À FAIRE |
+| T-025 | Finitions de l'étude de marché v2 (scénarios, sources, étiquettes) | marketing-publishing | aucune | BLOQUÉ |
 | T-026 | Scénario « studio IA + petite équipe humaine » pour les 3 concepts | business-affairs | T-015 | VALIDÉ AVEC RÉSERVES |
 | T-027 | Pivot technique web : pile, pipeline autonome et prototype de faisabilité | technical-director | T-026 | VALIDÉ AVEC RÉSERVES |
 | T-028 | Replanification du backlog pour l'essai ESTRAN (voie web, agents seuls) | producer | T-004, T-027 | VALIDÉ AVEC RÉSERVES |
@@ -51,6 +52,10 @@
 | T-041 | Chronométrage dans le cloud de la simulation par pas et du chargement | qa-lead | T-040 | VALIDÉ AVEC RÉSERVES |
 | T-042 | Spécification des corrections du prototype avant le nouvel essai P2 (guidage, son, menace visible, partie courte) | game-designer | T-037 | VALIDÉ AVEC RÉSERVES |
 | T-043 | Réalisation des corrections du prototype P2 et nouvelle version jouable | gameplay-programmer | T-042 | VALIDÉ AVEC RÉSERVES |
+| T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | EN COURS |
+| T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | À FAIRE |
+| T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | À FAIRE |
+| T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | À FAIRE |
 
 ---
 
@@ -118,7 +123,8 @@
 - **Contexte / références** : adaptée de « GDD v1 » (critères d'origine : manette et clavier, économie en CSV, systèmes complets). Seule la tranche P2 est spécifiée en détail ; le reste du jeu est décrit au niveau d'un plan.
 
 ### T-007 : Bible artistique (rendu stylisé atmosphérique)
-- **Assigné à** : `art-director` · **Dépend de** : T-005, T-033 · **Jalon** : Essai · après P2 · **Statut** : À FAIRE
+- **Assigné à** : `art-director` · **Dépend de** : T-005, T-033 · **Jalon** : Essai · après P2 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Bible artistique écrite pour la mer, l'île et le phare d'ESTRAN ; l'univers visuel de B (montagne, neige, brume) sera défini après le verdict B1, et seulement s'il est franchi. Remplacée par : aucune pour l'instant (T-047 ne fait que la lisibilité). Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `docs/art/BIBLE_ARTISTIQUE.md`, `docs/art/NOMMAGE_ASSETS.md`
 - **Critères d'acceptation** :
   - [ ] Direction visuelle stylisée atmosphérique (low-poly éclairé, brouillard, grain, écume), palettes, ambiances lumineuses ; remplace toute norme de photoréalisme (PBR calibré, Nanite, texel density)
@@ -128,7 +134,8 @@
 - **Contexte / références** : adaptée (rendu stylisé, décision du 2026-11-23). Reportée après P2 : T-006 fournit le brief d'ambiance suffisant pour le prototype.
 
 ### T-008 : Bible narrative (textes, sans voix)
-- **Assigné à** : `narrative-designer` · **Dépend de** : T-005, T-033 · **Jalon** : Essai · après P2 · **Statut** : À FAIRE
+- **Assigné à** : `narrative-designer` · **Dépend de** : T-005, T-033 · **Jalon** : Essai · après P2 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Bible narrative des 4 marées et des personnages d'ESTRAN, sans objet pour B. Remplacée par : un éventuel volet narratif de B, créé après le verdict B1 si franchi. Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `docs/narrative/BIBLE_NARRATIVE.md`
 - **Critères d'acceptation** :
   - [ ] Univers, thèmes, 4 marées sur 2 jours, 2 à 3 personnages présents par textes, photos et enregistrements (pas de visages animés)
@@ -138,7 +145,8 @@
 - **Contexte / références** : adaptée (pas de comédiens ni de doublage, voir `production/validations/T-004.md` §6). Reportée après P2.
 
 ### T-009 : Direction audio (synthèse Web Audio, sans doublage)
-- **Assigné à** : `audio-director` · **Dépend de** : T-031, T-033 · **Jalon** : Essai · après P2 · **Statut** : À FAIRE
+- **Assigné à** : `audio-director` · **Dépend de** : T-031, T-033 · **Jalon** : Essai · après P2 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Direction audio fondée sur le bruit dans l'eau et le prototype P2 d'ESTRAN (T-031). Le son est reporté après le verdict B1 (condition de la Boss). Remplacée par : une tâche son de B, créée après le verdict B1 si franchi. Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `docs/audio/DIRECTION_AUDIO.md`
 - **Critères d'acceptation** :
   - [ ] Identité sonore et références, partant de ce qui a fonctionné dans le prototype P2 (T-031 et avis de la porte P2)
@@ -148,7 +156,8 @@
 - **Contexte / références** : adaptée à la voie web. La partie audio de P2 est faite par T-031.
 
 ### T-010 : Plan de la tranche verticale et registre des risques
-- **Assigné à** : `producer` · **Dépend de** : T-033 (résultat de P2) · **Jalon** : Essai · après P2 · **Statut** : À FAIRE
+- **Assigné à** : `producer` · **Dépend de** : T-033 (résultat de P2) · **Jalon** : Essai · après P2 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Plan de tranche verticale et registre des risques construits sur R1 à R9 et sur le résultat de P2 d'ESTRAN. Remplacée par : un nouveau registre des risques et un plan de tranche de B, créés par le `producer` après le verdict B1 (`production/RISQUES.md` n'existe pas encore). Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `production/RISQUES.md`, mise à jour de `production/ROADMAP.md` et de ce backlog
 - **Critères d'acceptation** :
   - [ ] Registre des risques (probabilité, impact, mitigation, responsable), partant des risques R1 à R9 de `production/validations/T-004.md` §8
@@ -169,7 +178,8 @@
 - Critères d'origine supprimés (historique git).
 
 ### T-013 : Stratégie de test et de qualité (web)
-- **Assigné à** : `qa-lead` · **Dépend de** : T-032 · **Jalon** : Essai · après P2 · **Statut** : À FAIRE
+- **Assigné à** : `qa-lead` · **Dépend de** : T-032 · **Jalon** : Essai · après P2 · **Statut** : BLOQUÉ
+- **Note (2026-11-30)** : Motif : gelée jusqu'au verdict B1. Gardée, gelée : la stratégie de test web (Playwright, classification des bugs, critères de sortie de P3) reste utile quel que soit le concept, mais elle n'est pas nécessaire à l'essai B1 (la Boss veut prouver le plaisir avant d'étendre les automates). À reprendre, et à adapter à B, après le verdict B1 si franchi.
 - **Livrables** : `docs/qa/STRATEGIE_TEST.md`, `production/BUGS.md`
 - **Critères d'acceptation** :
   - [ ] Types de tests retenus : unitaires, Playwright (parcours et captures), cadence en navigateur headless et sur matériel réel (via le rapport de performance copié par le propriétaire), régression ; automatisation d'Unreal et Gauntlet supprimées
@@ -179,7 +189,8 @@
 - **Contexte / références** : adaptée ; s'appuie sur ce que T-032 a mis en place.
 
 ### T-014 : Principes UX/UI et accessibilité (web)
-- **Assigné à** : `ui-ux-designer` · **Dépend de** : T-033 · **Jalon** : Essai · après P2 · **Statut** : À FAIRE
+- **Assigné à** : `ui-ux-designer` · **Dépend de** : T-033 · **Jalon** : Essai · après P2 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Principes UX/UI fondés sur les retours de P2 d'ESTRAN (HUD de la marée). Les leçons de guidage de P2 sont reprises en T-045 et T-047 pour B1. Remplacée par : une tâche UX de B après le verdict B1 si franchi. Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `docs/ux/UX_UI.md`
 - **Critères d'acceptation** :
   - [ ] Arborescence des menus et principes du HUD, lisibilité sur écran de PC et sur Steam Deck (1280 × 800)
@@ -199,7 +210,8 @@
 - **Contexte / références** : décisions de la Boss sur T-002 (`production/validations/T-002.md`, décisions 1 et 2). Scénario de base : sortie simultanée sur PC, PS5 et Xbox Series X|S, avec la certification, les kits de développement et les tests consoles chiffrés. Les chiffres [Mémoire] et « non vérifié » de l'étude ne servent que d'hypothèses de sensibilité nommées.
 
 ### T-016 : Moodboards et key art du concept retenu
-- **Assigné à** : `concept-artist` · **Revue de pôle** : art-director · **Dépend de** : T-007 · **Jalon** : Essai · avant la porte P3 · **Statut** : À FAIRE
+- **Assigné à** : `concept-artist` · **Revue de pôle** : art-director · **Dépend de** : T-007 · **Jalon** : Essai · avant la porte P3 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Moodboards et key art d'ESTRAN (« la mer efface le chemin »), dépendait de T-007 abandonnée. Remplacée par : aucune avant la porte de démo de B. Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `docs/art/concepts/MOODBOARD_univers.md`, `docs/art/concepts/KEY_ART.md`
 - **Critères d'acceptation** :
   - [ ] 3 pistes d'ambiance stylisée avec références sourcées et commentées
@@ -209,7 +221,8 @@
 - **Contexte / références** : adaptée (stylisé, pas de MetaHuman). Nécessaire avant la démo publique (P3), pas avant P2.
 
 ### T-017 : Plan de localisation (FR et EN)
-- **Assigné à** : `localization-manager` · **Dépend de** : T-008 · **Jalon** : Essai · avant la porte P3 · **Statut** : À FAIRE
+- **Assigné à** : `localization-manager` · **Dépend de** : T-008 · **Jalon** : Essai · avant la porte P3 · **Statut** : ABANDONNÉ
+- **Abandon (2026-11-30)** : Plan de localisation dépendant de la bible narrative d'ESTRAN (T-008 abandonnée). Remplacée par : une tâche de localisation de B si le jeu continue. Décision du propriétaire du 2026-11-30 : ESTRAN arrêté (`production/DECISIONS.md`). Critères d'origine conservés ci-dessous pour mémoire.
 - **Livrables** : `docs/loc/PLAN_LOCALISATION.md`, `docs/loc/PIPELINE.md`
 - **Critères d'acceptation** :
   - [ ] Langues cibles : français et anglais d'abord, autres langues justifiées par le marché ; texte et sous-titres seulement (pas de doublage)
@@ -242,6 +255,7 @@
 
 ### T-020 : Vérification à la source des chiffres de l'étude de marché
 - **Assigné à** : `marketing-publishing` · **Dépend de** : T-019 · **Jalon** : M0 · **Statut** : BLOQUÉ
+- **Note (2026-11-30)** : Gardée sans changement : la vérification des chiffres de marché ne dépend pas du concept ; reste BLOQUÉE par la décision d'accès réseau du propriétaire (question ouverte de `production/DECISIONS.md`). Obligatoire avant tout usage externe des chiffres.
 - **Livrables** : `docs/business/ETUDE_MARCHE.md` (version vérifiée)
 - **Critères d'acceptation** :
   - [ ] Chaque chiffre [Annoncé] ou [Analyste] relu sur sa page d'origine ou sur la source primaire (communiqué de l'éditeur, rapport financier, documentation publique de Steamworks), avec l'URL et la date de consultation
@@ -266,7 +280,8 @@
 - **Validation** : `production/validations/T-021.md` (cycle 1, 2026-11-23, réserves non bloquantes dans le rapport)
 
 ### T-022 : Données de marché par région et par langue
-- **Assigné à** : `marketing-publishing` · **Dépend de** : aucune · **Jalon** : M1 · **Statut** : À CORRIGER
+- **Assigné à** : `marketing-publishing` · **Dépend de** : aucune · **Jalon** : M1 · **Statut** : BLOQUÉ
+- **Note (2026-11-30)** : Motif : gelée jusqu'au verdict B1. Gardée, gelée : les données de marché par région ne dépendent pas du concept, mais le cycle 2 exige un accès réseau non décidé (voir T-020). Statut À CORRIGER (posé par la Boss) remplacé par BLOQUÉ pour que `/sprint` ne la prenne pas ; à rétablir sur décision réseau.
 - **Livrables** : `docs/business/MARCHE_REGIONS.md`
 - **Critères d'acceptation** :
   - [ ] Répartition des joueurs Steam par langue (enquête matériel Steam) et poids des grandes régions sur PC et consoles, avec la source et le niveau de confiance de chaque chiffre
@@ -303,7 +318,8 @@
 - **Contexte / références** : réserve de T-001 (retour 12), confirmée par la Boss : prérequis de toute importation d'asset tiers. Adaptée : contrat d'Unreal, Fab, Megascans, MetaHuman, clauses de comédiens retirés (sans objet en voie web et sans voix humaine).
 
 ### T-025 : Finitions de l'étude de marché v2 (scénarios, sources, étiquettes)
-- **Assigné à** : `marketing-publishing` · **Dépend de** : aucune · **Jalon** : M0 · **Statut** : À FAIRE
+- **Assigné à** : `marketing-publishing` · **Dépend de** : aucune · **Jalon** : M0 · **Statut** : BLOQUÉ
+- **Note (2026-11-30)** : Motif : gelée jusqu'au verdict B1. Gardée, gelée : les finitions de l'étude de marché ne servent qu'à la décision de prix (porte P3), et n'ont aucun effet sur l'essai B1. Elles contiennent des mentions d'ESTRAN et d'Unreal à relire à la reprise. Reprendre avant T-020 si B passe la porte de démo.
 - **Livrables** : `docs/business/ETUDE_MARCHE.md` (version 2.1, avec une entrée dans le journal des modifications)
 - **Critères d'acceptation** :
   - [ ] Section 6.3 : recette nette cohérente avec la chaîne du modèle ajoutée au tableau des scénarios (pondération lancement / longue traîne qu'implique le multiplicateur × 3, soit ≈0,41 du prix catalogue) ; il est écrit que la borne 0,51 suppose toutes les ventes aux conditions du lancement
@@ -554,3 +570,68 @@
   - [ ] Revue du technical-director avant la Boss
   - [ ] Exigences ajoutées par la Boss (validations/T-042.md) : (a) rapport chiffré, graines 101-120 et 201-220, de `win` et `heedless` (victoires /20) sans dépasser 16/20 sur chaque lot, et de l'approche de `prudent` (< 15 m) dans au moins 14/20 parties ; (b) parcours scripté lent : départ vers l'échelle 1 à t = 30 s puis à t = 45 s, lecture réussie sur au moins 18/20 graines ; sinon élargir la fenêtre S1 dans `stations.csv` et le signaler ; (c) captures Playwright à 1280×720 du guidage, du repère et de la vignette jointes à la remise
 - **Contexte / références** : Suite de la porte P2 non concluante (production/validations/PORTE_P2.md). La Coordination publiera ensuite game/dist/estran-p2.html au même lien que le prototype. Mode économe.
+
+### T-044 : Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1
+- **Assigné à** : `game-director` · **Dépend de** : aucune · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN COURS
+- **Livrables** :
+  - `docs/vision/CONCEPT_B_WEB.md`
+- **Critères d'acceptation** :
+  - [ ] Pitch en une phrase (30 mots au plus) et en un paragraphe pour DERNIÈRE POSITION CONNUE version web : secouriste, météo pour seul adversaire, non violent, solo, navigateur sur PC ; rendu stylisé atmosphérique (neige, brume, lumière) ; aucune mention de Unreal, Lumen, Nanite, MetaHuman, photoréalisme, consoles ni voix enregistrée
+  - [ ] Boucles décrites à 30 secondes, à 5 minutes (le prototype B1 : 6 étapes au plus, en langage simple, avec pour chaque étape la décision que prend le joueur), pour une mission, et pour le jeu complet à l'échelle web et agents seuls (hypothèse de durée et de nombre de missions, étiquetée comme hypothèse)
+  - [ ] Section « Ce qui doit être amusant » : 3 à 5 hypothèses de plaisir, chacune avec ce que le joueur ressent en 5 minutes et ce qui la tuerait ; la source de tension (décision avec conséquence ou risque qui monte) est nommée ; une règle chiffrée d'« aucune attente morte » (durée maximale sans indice, choix ou danger, fixée par le document)
+  - [ ] Réponse écrite aux échecs d'ESTRAN (`production/validations/PORTE_P2.md`, `PORTE_P2_ESSAI2.md` : « pas compris quoi faire », puis ennui, menace molle, boucle d'attente et de lecture d'échelles) : pour chacun, la parade de conception, et le risque propre à B (marcher et chercher dans un décor peut ennuyer aussi) avec sa mitigation
+  - [ ] Budget et périmètre web : ce qui est coupé par rapport à `docs/vision/CONCEPTS.md` §3 (MetaHuman, scans, 20 à 30 personnages, vallée de 4 à 6 km², hélicoptère, 36 à 53 ETP, 12 à 15 h, prix de 39,99 €), le coût exprimé en tâches d'agents et en sessions de l'abonnement Claude (aucune dépense), et le coût propriétaire de l'essai (une partie de 5 minutes et quelques mots) ; aucun chiffre de marché nouveau sans source
+  - [ ] Critère de lecture de l'essai B1, daté et écrit avant tout essai : définitions mesurables de FRANCHI, ÉCHOUÉ et NON CONCLUANT, à partir de la minute d'arrêt (le propriétaire la note), de la raison de l'arrêt (fini / ennuyé / trop dur / pas compris / bug ou technique / autre) et de réponses en un mot ; il traite explicitement l'arrêt avant une minute fixée, la panne technique et l'arrêt par ennui ; il dit ce qui suit chaque verdict (FRANCHI : son, visuels et automates ; ÉCHOUÉ : décision du propriétaire, arrêt ou autre concept ; NON CONCLUANT : ce qu'on corrige avant un seul nouvel essai)
+  - [ ] Gel du critère : il est validé par la Boss dans la validation de T-044, avant T-045, puis gelé (toute modification avant l'essai = nouvelle version datée revalidée par la Boss). Il fixe un seuil d'arrêt précoce (conseillé : moins de 2 minutes) ; « ennuyé » ou « pas compris » avant ce seuil compte comme ÉCHOUÉ ; « bug ou technique » est NON CONCLUANT ; « fini » avec un mot positif sur le plaisir est FRANCHI ; il dit à l'avance que le résultat d'un seul joueur favorable décide de la porte, comme pour P2. La Coordination ne donne aucune interprétation du résultat au propriétaire avant le verdict de la Boss
+  - [ ] Si l'essai est NON CONCLUANT : le document dit à l'avance ce qui sera changé, avec un seul nouvel essai au maximum (pas de troisième réglage). Après un ÉCHOUÉ : aucun nouveau concept n'est ouvert sans décision explicite du propriétaire (l'arrêt du projet est discuté honnêtement)
+  - [ ] Respect de `production/DECISIONS.md` (budget, propriétaire qui ne fait que jouer et répondre, 3D web, stylisé, PC d'abord) et condition de la Boss : prouver que 5 minutes sont amusantes avant de soigner le son, les visuels et les automates (le périmètre de B1 le dit)
+- **Contexte / références** : Choix du propriétaire du 2026-11-30 (`production/DECISIONS.md`) après la porte P2 échouée (`production/validations/PORTE_P2_ESSAI2.md`). Source à réécrire : `docs/vision/CONCEPTS.md` §3 (B.1 à B.13, écrit pour Unreal et le photoréalisme). Socle web réutilisable : `docs/tech/ADR_PIVOT_WEB.md`, `docs/tech/ARCHITECTURE.md`. ESTRAN est arrêté, pas supprimé. Revue de la Boss obligatoire (concept et critère de lecture). Mode économe.
+
+### T-045 : Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin
+- **Assigné à** : `game-designer` · **Revue de pôle** : game-director · **Dépend de** : T-044 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : À FAIRE
+- **Livrables** :
+  - `docs/design/B1_SPEC.md`
+  - `docs/design/data/b1_*.csv`
+- **Critères d'acceptation** :
+  - [ ] Une mission de 5 minutes (4 à 6 minutes de jeu mesurées sur le profil de référence) spécifiée avec des chiffres : terrain, météo qui évolue, indices, victime, ressources du joueur (chaleur ou énergie), conditions de victoire et de défaite, fin claire ; la boucle suit `docs/vision/CONCEPT_B_WEB.md` (T-044) et respecte sa règle d'« aucune attente morte »
+  - [ ] Tout nombre de règle est dans un fichier CSV de `docs/design/data/` (préfixe `b1_`) avec une colonne d'unité et une colonne de commentaire ; rien de chiffré dans le texte qui ne soit aussi dans un CSV ; la simulation ne dépend d'aucun réglage de rendu (règle de parité, `docs/tech/ARCHITECTURE.md`)
+  - [ ] Textes exacts à l'écran, en français et courts : écran d'accueil (la règle en 3 phrases au plus), objectif permanent, prochaine action, invites contextuelles, messages d'échec et de réussite avec la raison, écran de fin ; leçon de P2 : le jeu montre lui-même l'objectif, rien n'est expliqué hors du jeu
+  - [ ] Contrôles clavier et souris seulement ; HUD minimal défini ; au moins 8 cas limites listés ; liste des fichiers de `game/src` à créer ou à toucher, pour le programmeur
+  - [ ] Automates de test spécifiés avec leurs seuils sur au moins 20 graines chacun : un profil prudent qui gagne au moins 90 %, un profil imprudent qui perd au moins 90 %, un profil passif ou aveugle (ignore les indices) qui perd au moins 90 % (leçon de T-043 R1 : l'automate qui ignorait la menace gagnait 80 %), durée de partie entre 4 et 6 minutes, et un indicateur de temps mort (plus long intervalle sans événement de jeu) borné par la règle de T-044 ; trois profils seulement (prudent, imprudent, passif), aucun autre, pas de calibrage au-delà des seuils ; le temps mort est un garde-fou de l'« attente morte », pas une preuve de plaisir ; le document écrit que les automates mesurent la difficulté et le rythme, pas l'amusement
+  - [ ] Formulaire de fin : affiche la minute de jeu écoulée (remplie par le jeu, y compris pour un arrêt volontaire) et demande la raison de l'arrêt (fini / ennuyé / trop dur / pas compris / bug ou technique / autre, plus une phrase libre facultative), puis 3 réponses en un mot dont les questions et les réponses sont reliées une à une au critère de lecture de T-044 ; le résultat s'affiche en une ligne que le propriétaire lit ou recopie en un mot ; aucun envoi réseau
+  - [ ] Périmètre : une seule mission, un seul terrain, aucune mécanique hors de la spécification ; le son, les visuels soignés, la sauvegarde et la manette sont explicitement reportés après le verdict B1
+- **Contexte / références** : Condition de la Boss (`production/validations/PORTE_P2_ESSAI2.md`, conditions 1 à 3) : noter la minute et la raison de l'arrêt, prototype « plaisir » d'abord. Modèle : `docs/design/GDD.md`, `docs/design/P2_CORRECTIONS.md`, `docs/qa/QUESTIONNAIRE_P2.md`. Revue de pôle du game-director avant la Boss. Mode économe.
+
+### T-046 : Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé)
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-045 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : À FAIRE
+- **Livrables** :
+  - `game/src/sim/`
+  - `game/data/b1_*.csv`
+  - `game/tests/unit/`
+  - `game/tests/b1/`
+- **Critères d'acceptation** :
+  - [ ] ESTRAN conservé dans l'historique Git : dernier commit contenant ESTRAN jouable, déjà poussé sur la branche : `a235d493b92ff8a82790ab11e359a49bae49d137` (« T-043 : corrections du prototype P2 »). Restauration : `git checkout a235d493b92ff8a82790ab11e359a49bae49d137 -- game/`. Le programmeur consigne ce hash et cette commande dans sa remise **avant** de retirer du code ; aucun tag Git. Le code actif d'ESTRAN est ensuite retiré de `game/src`, de `game/tests` et des scripts (pas de dossier `game/archive/`) ; la remise liste ce qui est retiré, sans test d'ESTRAN retiré en silence ; `npm run all` reste vert
+  - [ ] Simulation de `docs/design/B1_SPEC.md` réalisée : pure, déterministe à graine, pas fixe à 30 Hz, aucune dépendance au rendu ni au navigateur ; données chargées depuis les CSV de `docs/design/data/` par le pipeline existant (`scripts/gen-data.mjs`, `scripts/sync-data.mjs`) sans nombre de règle codé en dur
+  - [ ] Automates de T-045 réalisés et lancés sur au moins 20 graines chacun : rapport chiffré dans la remise (victoires /20 de chaque profil, durée moyenne, plus long temps mort) conforme aux seuils de la spécification ; sinon l'écart est signalé, pas masqué ; trois profils seulement (prudent, imprudent, passif), sans calibrage au-delà des seuils ; la remise écrit en une phrase que les automates mesurent la difficulté et le rythme, pas l'amusement
+  - [ ] Tests unitaires de la simulation : déterminisme (même graine, même résultat), conditions de victoire et de défaite, au moins 8 cas limites de la spécification
+  - [ ] `npm run all` exécuté réellement et vert (sortie jointe) dans `game/` ; ne jamais lancer `playwright install` ; aucun son ni rendu soigné dans cette tâche
+  - [ ] Revue du technical-director avant la Boss
+- **Contexte / références** : Réutilise le socle de `docs/tech/ARCHITECTURE.md` (simulation pure à 30 Hz, données CSV, tests node). Si les automates ne sont pas discriminants (le profil passif gagne plus de 10 %), la tâche est renvoyée à `game-designer` plutôt que de recaler les seuils. Mode économe.
+
+### T-047 : Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-046 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : À FAIRE
+- **Livrables** :
+  - `game/src/render/`
+  - `game/src/ui/`
+  - `game/src/main.js`
+  - `game/tests/e2e/`
+  - `game/dist/derniere-position-b1.html (construit, non versionné)`
+- **Critères d'acceptation** :
+  - [ ] Prototype jouable de bout en bout (accueil, mission de 5 minutes, fin, formulaire) avec la simulation de T-046 en lecture seule côté rendu ; textes exacts de `docs/design/B1_SPEC.md`
+  - [ ] Rendu minimal mais lisible à 1280×720 : terrain en volumes simples, neige, brume et lumière de three.js, indices et victime identifiables sans texte ; aucun asset tiers ; aucun son ; aucun travail visuel au-delà de la lisibilité (la Boss demande de prouver d'abord que 5 minutes sont amusantes)
+  - [ ] HUD : objectif permanent, prochaine action et ressource du joueur visibles en tout temps ; arrêt volontaire possible à tout moment (touche indiquée à l'écran) qui mène au formulaire avec la minute exacte
+  - [ ] Formulaire de fin conforme à T-045 : minute remplie par le jeu, raison de l'arrêt, 3 réponses en un mot, résultat en une ligne ; aucun envoi réseau ; le même formulaire s'affiche après victoire, défaite et arrêt volontaire ; ses raisons d'arrêt et ses questions reprennent mot pour mot celles du critère de lecture validé de T-044 (sans cela, pas de revue Boss)
+  - [ ] Test Playwright de fumée : le parcours de l'automate prudent mené jusqu'à l'écran de fin et au formulaire, l'objectif et la prochaine action affichés, l'arrêt volontaire et la minute correcte ; captures 1280×720 de l'accueil, du jeu et du formulaire jointes à la remise
+  - [ ] Fichier unique `game/dist/derniere-position-b1.html` sous le seuil de poids de 1,5 Mio, chargement mesuré dans le cloud avec la méthode de T-041 (valeur indicative en rendu logiciel), `npm run all` exécuté réellement et vert (sortie jointe), ne jamais lancer `playwright install`
+  - [ ] Revue du technical-director avant la Boss
+- **Contexte / références** : Dernière tâche avant l'essai du propriétaire : après sa validation, la Coordination publie le fichier au même lien que le prototype P2 et pose au propriétaire les questions du formulaire (minute et raison de l'arrêt). Le son, les visuels soignés et l'automatisation étendue ne sont décidés qu'après le verdict de la Boss sur l'essai B1 (critère de T-044). Mode économe.

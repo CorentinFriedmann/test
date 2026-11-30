@@ -43,3 +43,10 @@ Le plan est cohérent avec les décisions du propriétaire et avec mes trois con
 Aucune tâche nouvelle n'est créée : les corrections R1 à R6 modifient des tâches ou des documents existants, que le producer ou les agents concernés intègrent (R1, R2 par le producer avant T-044 ; R3, R4, R6 dans les critères de T-044 et T-045 ; R5 dans la remise de T-046). Je n'ai modifié ni le backlog ni le code.
 
 VERDICT PLAN B1 : VALIDÉ AVEC RÉSERVES
+
+## Suivi des réserves (Coordination, 2026-11-30)
+
+Réserves R1 à R6 et motif des gels appliqués par le `producer` dans `production/BACKLOG.md` et `production/ROADMAP.md`.
+Contrôle de la Coordination : plus aucune mention du tag `estran-p2-final` ; hash d'ESTRAN `a235d493b92ff8a82790ab11e359a49bae49d137`
+cité dans l'en-tête du backlog et dans T-046 ; bandeau d'obsolescence en tête de la feuille de route ; le backlog est relu sans erreur
+par `studio-ui/lib/backlog.js` (T-044 prête, T-045 à T-047 en attente de leur dépendance).

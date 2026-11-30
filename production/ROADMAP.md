@@ -1,5 +1,7 @@
 # Feuille de route de l'essai ESTRAN « une marée »
 
+> **OBSOLÈTE pour ESTRAN (2026-11-30)** : ESTRAN est arrêté après l'échec de la porte P2 (voir `production/DECISIONS.md`, `production/validations/PORTE_P2_ESSAI2.md`). Le jalon en cours est l'essai B1, DERNIÈRE POSITION CONNUE : voir T-044 à T-047 dans `production/BACKLOG.md` et `production/validations/PLAN_B1.md`. Le tableau des portes ci-dessous (P2, P3 et les tâches abandonnées T-007, T-008, T-009, T-014, T-016, T-017) est périmé ; la feuille de route sera réécrite après le verdict B1, pas avant.
+
 > Tenue par `producer` (T-028). **Aucune date ferme** : la durée réelle de P2 n'est pas connue et le budget est celui de l'abonnement Claude. Les portes viennent de `production/validations/T-004.md` §7 ; les décisions du propriétaire (`production/DECISIONS.md`) priment.
 > Principe : le propriétaire ne fait rien lui-même. À chaque porte il **regarde, joue ou lit, puis répond**. Une réponse manquante ne bloque pas le travail des agents, sauf à P2 (suite de l'essai) et à P3.
 
