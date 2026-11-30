@@ -31,3 +31,20 @@ Réponse antérieure (2026-11-26) : « c'est fluide » (porte P1).
 | 2. Questions 1 à 4 « comprises » | **non mesurable** (règle expliquée avant la partie) |
 | 2. Question 5, note ≥ 3 | « pas du tout » ≈ note 1, **mais partie sans le son** |
 | 3. Questions 6 à 8 renseignées | **en attente** |
+
+---
+
+## Nouvel essai (après T-043), réponses du propriétaire
+
+> Recueillies par la Coordination le 2026-11-30, dans le chat, telles quelles : « oui / pas du tout / ennuyé ».
+> Version jouée : prototype publié le 2026-11-27 (T-043 : guidage à l'écran, démarrage avec le son, menace visible, partie de 5 minutes),
+> sans explication préalable de la règle par la Coordination (seulement les consignes de l'essai : casque, volume, suivre les textes à l'écran).
+
+| Question (`production/validations/PORTE_P2.md`) | Réponse |
+|---|---|
+| 1. Avez-vous entendu le son dès le début ? (oui / non / coupé) | **oui** |
+| 2. Avez-vous eu peur ou été inquiété ? (pas du tout / un peu / oui) | **pas du tout** |
+| 3. Avez-vous joué jusqu'à la fin ? Sinon, pourquoi ? (ennuyé / trop dur / pas compris / autre) | **ennuyé** (partie arrêtée par ennui) |
+
+Non recueilli : le moment de l'arrêt, le nombre d'échelles lues, un éventuel rapport de performance. Le propriétaire n'a signalé
+aucun problème de son ni d'affichage.
