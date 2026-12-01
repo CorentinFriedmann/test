@@ -1,0 +1,40 @@
+lieu_id,x,y,evenement,etape,miroir,unite,libelle,commentaire
+R,0,0,aucun,1,0,m ; m ; - ; n ; booléen,Porte du refuge (arrivée : rayon 6 m),départ et arrivée ; lumière chaude visible de loin
+S0,0,8,decision,1,0,m ; m ; - ; n ; booléen,Bifurcation : crête ou vallon,événement décision à l aller (étape 1)
+C1,-6,14,aucun,1,0,m ; m ; - ; n ; booléen,Brèche 1 : entrée,début d une brèche exposée (événement danger à l entrée)
+C1e,-10,27,aucun,1,0,m ; m ; - ; n ; booléen,Brèche 1 : sortie,
+C2,-12,36,aucun,1,0,m ; m ; - ; n ; booléen,Brèche 2 : entrée,début d une brèche exposée
+C2e,-12,50,aucun,1,0,m ; m ; - ; n ; booléen,Brèche 2 : sortie,
+V1,18,16,aucun,1,0,m ; m ; - ; n ; booléen,Passage exposé 1 : entrée,début d un passage exposé
+V1e,22,22,aucun,1,0,m ; m ; - ; n ; booléen,Passage exposé 1 : sortie,
+V2,30,40,aucun,1,0,m ; m ; - ; n ; booléen,Passage exposé 2 : entrée,début d un passage exposé
+V2e,28,47,aucun,1,0,m ; m ; - ; n ; booléen,Passage exposé 2 : sortie,
+V3,24,58,indice,1,0,m ; m ; - ; n ; booléen,Haut du vallon : le fanion apparaît,événement indice à l aller : le fanion apparaît au sortir du vallon
+V4,16,62,aucun,1,0,m ; m ; - ; n ; booléen,Corniche du haut du vallon : bord est,corniche exposée (5 m)
+V4e,11,62,aucun,1,0,m ; m ; - ; n ; booléen,Corniche du haut du vallon : bord ouest,
+F,-4,62,indice/retour:decision,2,0,m ; m ; - ; n ; booléen,Fanion et sac orange (dernière position connue),aller : indice (sac orange) et début de l étape 2 ; retour : décision crête ou vallon
+K,-4,84,decision,2,0,m ; m ; - ; n ; booléen,Fourche : deux traces,deux traces : la bonne (gant) du côté tiré par la graine
+P,-4,142,decision,3,0,m ; m ; - ; n ; booléen,"Pont de neige, rive sud (fissures visibles)",aller : décision traverser ou contourner et début de l étape 3 ; fissures visibles
+Q,-4,156,aucun,3,0,m ; m ; - ; n ; booléen,"Pont de neige, rive nord",fin du pont côté nord
+D1,10,140,aucun,3,0,m ; m ; - ; n ; booléen,"Détour : passage exposé 1, entrée",détour : début d un passage exposé
+D1e,14,144,aucun,3,0,m ; m ; - ; n ; booléen,"Détour : passage exposé 1, sortie",
+D2,20,158,aucun,3,0,m ; m ; - ; n ; booléen,"Détour : passage exposé 2, entrée",détour : début d un passage exposé
+D2e,16,163,aucun,3,0,m ; m ; - ; n ; booléen,"Détour : passage exposé 2, sortie",
+L,-4,166,indice/retour:decision,4,0,m ; m ; - ; n ; booléen,Bonnet orange : la trace disparaît,aller : indice (bonnet ; direction du randonneur) et début de l étape 4 ; retour : décision pont ou rochers
+M1,-4,126,aucun,6,0,m ; m ; - ; n ; booléen,"Descente du retour : épaule ventée 1, haut",retour : épaule exposée (5 m)
+M1e,-4,121,aucun,6,0,m ; m ; - ; n ; booléen,"Descente du retour : épaule ventée 1, bas",
+M2,-4,94,aucun,6,0,m ; m ; - ; n ; booléen,"Descente du retour : épaule ventée 2, haut",retour : épaule exposée (5 m)
+M2e,-4,89,aucun,6,0,m ; m ; - ; n ; booléen,"Descente du retour : épaule ventée 2, bas",
+G,6,92,indice,2,1,m ; m ; - ; n ; booléen,Gant orange (bonne trace),objet orange visible depuis K ; miroir : si la graine met la bonne trace à l ouest x devient -8 - x
+B,11,113,indice,2,1,m ; m ; - ; n ; booléen,Bâton orange (bonne trace),objet orange ; miroir : si la graine met la bonne trace à l ouest x devient -8 - x
+H,5,129,indice,2,1,m ; m ; - ; n ; booléen,Gourde orange (bonne trace),objet orange ; miroir : si la graine met la bonne trace à l ouest x devient -8 - x
+W1,-14,92,aucun,2,1,m ; m ; - ; n ; booléen,Fausse trace,fausse trace ; miroir : si la graine met la bonne trace à l ouest x devient -8 - x
+W,-24,108,indice,2,1,m ; m ; - ; n ; booléen,Rocher : la fausse trace finit ici,cul-de-sac sous un rocher : événement indice (ce n est pas lui) ; miroir : si la graine met la bonne trace à l ouest x devient -8 - x
+J1,-4,161,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : branche du pont (entre Q et L),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J2,6,164.5,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : branche des rochers (entre L et D2e),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J3,-4,136,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : haut de la descente (sous P),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J4,-4,108,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : milieu de la descente,jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J5,-8,56,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : branche de la crête (entre F et C2e),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J6,4,62,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : branche du vallon (entre F et V4e),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J7,9,12,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : bas du vallon (entre V1 et S0),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)
+J8,-3,11,retour:repere,6,0,m ; m ; - ; n ; booléen,Jalon du retour : bas de la crête (entre C1 et S0),jalon à neige du refuge (bande jaune chaud comme sa lumière ; jamais orange) ; n'existe qu'au retour (étape 6) ; même aspect sur toutes les branches : il ne désigne aucun chemin (K1)

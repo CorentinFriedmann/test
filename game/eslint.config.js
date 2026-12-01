@@ -15,7 +15,7 @@ const node = Object.fromEntries([
   'process', 'console', 'Buffer', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'queueMicrotask', 'URL',
   'TextEncoder', 'TextDecoder', 'structuredClone', 'performance', 'fetch', 'AbortController',
 ].map((k) => [k, 'readonly']));
-const buildDefines = { __ESTRAN_BUILD__: 'readonly' }; // injected by esbuild (scripts/build.mjs)
+const buildDefines = { __GAME_BUILD__: 'readonly' }; // injected by esbuild (scripts/build.mjs)
 const cjs = Object.fromEntries(['require', 'module', 'exports', '__dirname', '__filename'].map((k) => [k, 'readonly']));
 
 /** Local rule: a relative import must point to an existing file, and each named import must be exported by it. */
@@ -64,7 +64,7 @@ export default [
   { ...base, files: ['src/**/*.js'], ignores: ['src/sim/**', 'src/data/**'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...es, ...browser, ...buildDefines } } },
   { ...base, files: ['src/sim/**/*.js', 'src/data/**/*.js'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: es } },
   // Tooling and unit tests: ES modules under Node.
-  { ...base, files: ['scripts/**/*.mjs', 'tests/unit/**/*.js', 'tests/p2/**/*.{js,mjs}', 'eslint.config.js'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...es, ...node } } },
+  { ...base, files: ['scripts/**/*.mjs', 'tests/unit/**/*.js', 'tests/b1/**/*.{js,mjs}', 'eslint.config.js'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...es, ...node } } },
   // Browser scenarios (Playwright): CommonJS, Node plus the page's globals inside page.evaluate().
   { ...base, files: ['**/*.cjs'], languageOptions: { ecmaVersion: 'latest', sourceType: 'commonjs', globals: { ...es, ...node, ...cjs, ...browser } } },
 ];

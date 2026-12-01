@@ -1,238 +1,233 @@
-// Pure fixed-step simulation (30 Hz). No three.js, no DOM, no wall clock, no Math.random.
-// One call to step(input) advances exactly one tick; rendering never influences the result.
-import { param, worldParam } from '../data/load.js';
-import { createEnv, stationReadable } from './env.js';
-import { generateIsland } from './island.js';
-import { createThreat } from './threat.js';
-import { hypot, round4 } from './util.js';
+// Pure fixed-step simulation of the B1 trial, DERNIÈRE POSITION CONNUE (docs/design/B1_SPEC.md), at 30 Hz.
+// No three.js, no DOM, no wall clock, no Math.random. One call to step(input) advances exactly one tick; rendering never
+// influences the result. Every rule value comes from the seven b1_*.csv tables (src/data/load.js).
+import { rule, exposure } from '../data/load.js';
+import { createEnv } from './env.js';
+import { createWorld } from './world.js';
+import { createWeather } from './weather.js';
+import { drawSetup, createRescue } from './rescue.js';
+import { hypot, round4, sin, cos, sq } from './util.js';
 
-export const NEUTRAL_INPUT = Object.freeze({ moveF: 0, moveR: 0, yaw: null, run: false, slow: false, interact: false, lampToggle: false });
+/**
+ * Input of one tick. moveF/moveR in [-1, 1] (forward/right, relative to yaw); yaw in radians, 0 = north (+y), positive
+ * towards the west (three.js camera rotation.y with z = -y); act (E), call (Space) and thermos (1 or 2) are presses of this
+ * tick (edges, produced by the input layer); run is the held Shift key.
+ */
+export const NEUTRAL_INPUT = Object.freeze({ moveF: 0, moveR: 0, yaw: null, run: false, act: false, call: false, thermos: 0 });
+
+/** Journal events that count for the dead time (B1_SPEC §7.1); `terrain` leaves out the weather (gusts and levels). */
+export function isGameEvent(e, terrain = false) {
+  switch (e.type) {
+    case 'decision': case 'indice': case 'repere': case 'danger': case 'decouverte': return true;
+    case 'meteo': return !terrain;
+    case 'appel': return e.sub === 'reponse';
+    default: return false;
+  }
+}
 
 export function createSim(data, opts = {}) {
-  const seed = opts.seed ?? param(data, 'sim_seed');
+  const setup = drawSetup(data, opts.seed);
+  const seed = setup.seed;
   const env = createEnv(data);
-  const world = generateIsland(data, env, seed);
   const { hz, dt } = env;
-  const P = (id) => param(data, id);
-  const duration = P('defeat_time_limit');
-  const eyeHeight = P('player_eye_height');
-  const lampTotal = P('lamp_battery_seconds');
-  const sampleTicks = Math.max(1, Math.round(P('telemetry_sample_period') * hz));
-  const towerR = worldParam(data, 'lighthouse_collision_radius');
-  const needed = P('victory_stations_required');
-  const holdTicks = data.stations.map((s) => Math.round(s.holdS * hz));
-  const stationDefs = data.stations;
-
-  // Pass b: noise, lighthouse, threat.
-  const useThreat = opts.threat !== false;
-  const noiseBase = { slow: P('noise_slow'), walk: P('noise_walk'), run: P('noise_run'), interact: P('noise_interact'), debris: P('noise_debris') };
-  const noiseEventTicks = Math.max(1, Math.round(worldParam(data, 'noise_event_period_s') * hz));
-  const debrisTicks = Math.round(worldParam(data, 'debris_noise_duration_s') * hz);
-  const debrisR = P('debris_collision_radius');
-  const decayPerTick = P('lighthouse_charge_decay') * dt, flicker = P('lighthouse_charge_flicker');
-  const windTicks = Math.round(P('lighthouse_wind_hold') * hz), windReach = P('lighthouse_wind_reach'), windTo = P('lighthouse_wind_to');
-  const coldMult = P('threat_grab_cold_speed_mult'), coldDuration = P('threat_grab_cold_duration'), grabWindow = P('threat_grab_defeat_window');
-  const crank = { x: world.lighthouse.x + worldParam(data, 'lighthouse_crank_distance'), z: world.lighthouse.z };
-  world.crank = crank;
+  const R = (id) => rule(data, id);
+  const world = createWorld(data, setup.side);
+  const weather = createWeather(data);
+  const heat0 = R('chaleur_depart'), C = R('chaleur_perte_mult'), runMult = R('mult_course'), callCost = R('cout_appel');
+  const fallSolo = R('chute_perte_seul') / 100, fallDuo = R('chute_perte_duo') / 100, thermosHeat = R('thermos_chaleur');
+  const vBase = R('randonneur_perte_base'), fallDuoV = R('chute_duo_randonneur'), thermosV = R('thermos_randonneur');
+  const floorT = R('plancher_jusqua'), floorH = R('plancher_chaleur'), floorV = R('plancher_randonneur');
+  const arrival2 = sq(R('refuge_rayon_arrivee')), pushDelay = R('borne_message_delai');
+  const refuge = world.nodes.R;
+  const exposures = data.exposures;
+  for (const s of world.segments) exposure(data, s.exposure);
+  exposure(data, 'normal'); // the bowl, the places and the bottom of the ravine (§2.2, §6.3)
   const listeners = [];
-  // Listener faults (audio, view...) are recorded here, outside the journal and the telemetry, and never reach the simulation.
   const listenerErrors = [];
   const MAX_LISTENER_ERRORS = 50;
+  const moveOut = { x: 0, y: 0, blocked: false }; // reused by the soft wall (no allocation in the loop)
 
-  let st, events, samples, threat;
+  let st, events, samples, prevRun;
 
-  function reset() {
-    const yaw0 = -Math.PI / 2; // facing outwards (+x), away from the tower
-    st = {
-      tick: 0, t: 0, level: env.tide.levelAt(0), trend: env.tide.trendAt(0),
-      player: { x: world.start.x, z: world.start.z, yaw: yaw0, ground: 0, d: 0, band: '', speedMult: 1, eyeHeight },
-      lamp: { on: false, battery: lampTotal, total: lampTotal },
-      drown: 0, drownLimit: data.bands.find((b) => b.drownTimerS > 0)?.drownTimerS ?? 0,
-      reading: null, // { index, ticks, total }
-      lighthouse: { charge: P('lighthouse_charge_start'), winding: null }, // winding: { ticks, total }
-      noise: { radius: 0, source: 'none' }, debrisTicks: 0, debrisInside: world.debris.map(() => false),
-      cold: 0, lastGrab: null, grabs: 0, threat: null,
-      stations: stationDefs.map((s, i) => ({ id: s.id, read: false, readable: stationReadable(env, s, 0), progress: 0, index: i })),
-      readCount: 0, outcome: null, cause: null, duration,
-    };
-    events = []; samples = [];
-    if (useThreat) { threat = createThreat(data, env, world, seed, log); st.threat = threat.th; }
-    const p = st.player;
-    p.ground = world.heightAt(p.x, p.z); p.d = st.level - p.ground;
-    const band = env.bands.classify(p.d); p.band = band.id; p.speedMult = band.speedMult;
-    sample();
-  }
-
-  const log = (type, extra = {}) => {
-    const e = { t: round4(st.t), type, ...extra };
+  const log = (type, extra) => {
+    const e = extra ? { t: round4(st.t), type, ...extra } : { t: round4(st.t), type };
     events.push(e);
     for (const fn of listeners.slice()) {
       try { fn({ ...e }); } catch (err) {
-        const rec = { t: e.t, event: type, message: String(err && err.message || err) };
+        const rec = { t: e.t, event: type, message: String((err && err.message) || err) };
         if (listenerErrors.length < MAX_LISTENER_ERRORS) listenerErrors.push(rec);
         if (typeof opts.onListenerError === 'function') { try { opts.onListenerError(err, rec); } catch { /* the reporter must not break the step either */ } }
       }
     }
   };
+  const rescue = createRescue({ data, world, hz, log, bridgeRnd: setup.bridgeRnd });
+
+  // One simulation plays one game: "Rejouer" (T-047) creates a new simulation with a new seed.
+  function init() {
+    st = {
+      seed, tick: 0, t: 0, outcome: null, cause: null,
+      side: setup.side, bonnetDir: setup.bonnetDir, victimTime0: setup.victimTime0,
+      heat: heat0, heatMax: heat0, victimTime: setup.victimTime0,
+      stage: 1, back: false, thermos: null, thermosAt: null, seenAt: null,
+      player: { x: refuge.x, y: refuge.y, yaw: 0, moving: false, running: false, exposure: 'normal', segment: null, route: '', pushS: 0 },
+      victim: { x: setup.victim.x, y: setup.victim.y, seen: false, cleared: false, following: false },
+      weather: { level: 0, gust: false, gustUntil: -1, nextGust: weather.stormStart + weather.drawGap(setup.worldRnd), gusts: 0, traceOpacity: 1 },
+      choices: { 1: null, 3: null, 5: null, '6a': null, '6b': null },
+      floor: { heatSteps: 0, victimSteps: 0, heatOn: false, victimOn: false },
+      distance: 0, distanceRun: 0,
+    };
+    rescue.initState(st);
+    events = []; samples = []; prevRun = false;
+    updateExposure();
+    sample();
+  }
+
   function sample() {
     const p = st.player;
-    samples.push({ t: round4(st.t), x: round4(p.x), z: round4(p.z), band: p.band, d: round4(p.d), level: round4(st.level),
-      lamp: round4(st.lamp.battery), drown: round4(st.drown), read: st.readCount,
-      charge: round4(st.lighthouse.charge), threat: st.threat?.active ? st.threat.mode : '',
-      tx: st.threat?.active ? round4(st.threat.x) : null, tz: st.threat?.active ? round4(st.threat.z) : null });
+    samples.push({ t: round4(st.t), x: round4(p.x), y: round4(p.y), exposure: p.exposure, heat: round4(st.heat), victim: round4(st.victimTime), level: st.weather.level + 1, stage: st.stage });
   }
-  function end(outcome, cause, extra) {
+
+  function end(outcome, cause) {
     st.outcome = outcome; st.cause = cause;
-    log(outcome === 'victory' ? 'victory' : 'defeat', outcome === 'victory' ? {} : { cause, ...extra });
+    log('fin', { outcome, cause });
     sample();
+  }
+
+  function updateWeather() {
+    const w = st.weather, t = st.t;
+    const lvl = weather.levelAt(t);
+    if (lvl !== w.level) { w.level = lvl; log('meteo', { sub: 'palier', level: lvl + 1 }); }
+    while (t >= w.nextGust) {
+      w.gusts++; w.gustUntil = w.nextGust + weather.gustS;
+      w.nextGust += weather.drawGap(setup.worldRnd);
+      log('meteo', { sub: 'rafale' });
+    }
+    w.gust = t < w.gustUntil;
+    w.traceOpacity = weather.traceOpacity(t);
+  }
+
+  function updateExposure() {
+    const p = st.player;
+    const before = p.exposure;
+    const seg = st.ravine.active ? null : world.nearestSegment(p.x, p.y, st.back, st.bridge.intact);
+    p.segment = seg ? seg.id : null;
+    p.route = seg ? seg.route : '';
+    p.exposure = seg ? seg.exposure : 'normal';
+    if (p.exposure === 'expose' && before !== 'expose') log('danger', { sub: 'vent', segment: p.segment });
+  }
+
+  /** Step part (1): movement (soft wall, bridge, bottom of the ravine). Returns the fall of the step ('' | 'solo' | 'duo'). */
+  function move(input) {
+    const p = st.player;
+    let f = input.moveF || 0, r = input.moveR || 0;
+    const len = hypot(f, r);
+    if (len > 1) { f /= len; r /= len; }
+    p.moving = len > 0;
+    p.running = false;
+    if (!p.moving) { p.pushS = 0; return ''; }
+    const sy = sin(p.yaw), cy = cos(p.yaw);
+    const mx = -sy * f + cy * r, my = cy * f + sy * r; // forward (-sin yaw, cos yaw), right (cos yaw, sin yaw)
+    if (st.ravine.active) { // no running in the ravine (§6.3): walking pace, or the duo's
+      st.distance += rescue.moveInRavine(st, mx, my, st.back ? env.speeds.duo : env.speeds.walk, dt);
+      p.pushS = 0;
+      return '';
+    }
+    p.running = !!input.run && !st.back;
+    const speed = st.back ? env.speeds.duo : p.running ? env.speeds.run : env.speeds.walk;
+    const dx = mx * speed * dt, dy = my * speed * dt;
+    const intact = st.bridge.intact;
+    if (!intact && world.inBridgeBand(p.x + dx, p.y + dy) && !world.walkable(p.x + dx, p.y + dy, st.back, false)) {
+      rescue.enterRavine(st, rescue.bankOf(st), rescue.bankOf(st) === 'Q' ? 'P' : 'Q', 0);
+      p.pushS = 0;
+      return '';
+    }
+    const x0 = p.x, y0 = p.y;
+    world.slide(x0, y0, dx, dy, st.back, intact, moveOut);
+    p.x = moveOut.x; p.y = moveOut.y;
+    const moved = hypot(p.x - x0, p.y - y0);
+    st.distance += moved;
+    if (p.running) st.distanceRun += moved;
+    if (moveOut.blocked) {
+      const before = p.pushS;
+      p.pushS += dt;
+      if (before < pushDelay && p.pushS >= pushDelay) log('bord');
+    } else p.pushS = 0;
+    return rescue.bridgeAfterMove(st, y0);
   }
 
   function step(input = NEUTRAL_INPUT) {
     if (st.outcome) return false;
-    st.tick++; st.t = st.tick * dt;
-    st.level = env.tide.levelAt(st.t); st.trend = env.tide.trendAt(st.t);
+    st.tick++;
+    st.t = st.tick / hz;
     const p = st.player;
+    updateWeather();
 
-    // Lighthouse wear (the only cause in slice P2) and cold wearing off.
-    {
-      const lh = st.lighthouse, before = lh.charge;
-      lh.charge = Math.max(0, lh.charge - decayPerTick);
-      if (before >= flicker && lh.charge < flicker) log('lighthouse_low');
-      if (before > 0 && lh.charge === 0) log('lighthouse_out');
-      st.cold = Math.max(0, st.cold - dt);
+    // (1) Inputs and movement, or the action in progress (the player is still during a call or while digging out).
+    if (typeof input.yaw === 'number' && Number.isFinite(input.yaw)) p.yaw = input.yaw;
+    let pending = '', fall = '';
+    if (st.action.kind) {
+      p.moving = false; p.running = false; p.pushS = 0;
+      if (st.tick >= st.action.endTick) rescue.resolveAction(st);
+    } else {
+      pending = rescue.presses(st, input);
+      if (pending === 'thermos_lui' || pending === 'thermos_vous') rescue.takeThermos(st, pending === 'thermos_lui' ? 'lui' : 'vous');
+      if (st.action.kind) { p.moving = false; p.running = false; p.pushS = 0; } else fall = move(input);
     }
+    if (input.run && !prevRun && st.back) log('course_duo'); // "Il ne peut pas courir" once per press (case 16)
+    prevRun = !!input.run;
+    updateExposure();
+    if (st.back) { st.victim.x = p.x; st.victim.y = p.y; } // he follows in your steps, at your pace (§6.6)
+    rescue.afterMove(st);
 
-    // Lamp: toggle, then drain while lit (battery only, no threat in pass a).
-    if (input.lampToggle) {
-      if (st.lamp.on) { st.lamp.on = false; log('lamp_off'); } else if (st.lamp.battery > 0) { st.lamp.on = true; log('lamp_on'); }
-    }
-    if (st.lamp.on) {
-      st.lamp.battery = Math.max(0, st.lamp.battery - dt);
-      if (st.lamp.battery === 0) { st.lamp.on = false; log('lamp_empty'); }
-    }
+    // (2) Continuous losses.
+    const ex = exposures[p.exposure];
+    let m = weather.levels[st.weather.level].heatMult;
+    if (p.running) m *= runMult;
+    if (st.weather.gust && ex.gusts) m *= weather.gustMult;
+    st.heat -= ex.heatLoss * m * C * dt;
+    st.victimTime -= vBase * (st.back ? ex.duoMult : 1) * dt;
 
-    // Movement: base speed from the input, scaled by the smoothed depth-band multiplier.
-    if (input.yaw !== null && input.yaw !== undefined) p.yaw = input.yaw;
-    const prevBand = p.band;
-    const band0 = env.bands.classify(st.level - world.heightAt(p.x, p.z));
-    p.speedMult += (band0.speedMult - p.speedMult) * Math.min(1, dt / env.smoothS);
-    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
-    let moveClass = 'walk';
-    let mx = fx * input.moveF + rx * input.moveR, mz = fz * input.moveF + rz * input.moveR;
-    const len = hypot(mx, mz);
-    if (len > 1) { mx /= len; mz /= len; }
-    if (len > 0) {
-      moveClass = input.run && band0.runAllowed ? 'run' : input.slow ? 'slow' : 'walk';
-      const base = env.speeds[moveClass] * (st.cold > 0 ? coldMult : 1);
-      p.x += mx * base * p.speedMult * dt;
-      p.z += mz * base * p.speedMult * dt;
-      const r = hypot(p.x, p.z);
-      if (r > env.mapRadius) { p.x *= env.mapRadius / r; p.z *= env.mapRadius / r; }
-      const lx = p.x - world.lighthouse.x, lz = p.z - world.lighthouse.z, lr = hypot(lx, lz);
-      if (lr < towerR) {
-        const nx = lr > 1e-6 ? lx / lr : 1, nz = lr > 1e-6 ? lz / lr : 0;
-        p.x = world.lighthouse.x + nx * towerR; p.z = world.lighthouse.z + nz * towerR;
-      }
+    // (3) Punctual losses and gains: call, fall, thermos.
+    if (pending === 'call') st.heat -= callCost * C;
+    if (fall) {
+      st.heat *= 1 - (fall === 'duo' ? fallDuo : fallSolo) * C; // proportional: a fall never kills by itself
+      if (fall === 'duo') st.victimTime -= fallDuoV;
     }
-    p.ground = world.heightAt(p.x, p.z); p.d = st.level - p.ground;
-    const band = env.bands.classify(p.d); p.band = band.id;
-    if (p.band !== prevBand) log('band_change', { band: p.band });
+    if (pending === 'thermos_lui') st.victimTime += thermosV;
+    else if (pending === 'thermos_vous') st.heat = Math.min(heat0, st.heat + thermosHeat);
 
-    // Breath counter.
-    if (band.drownTimerS > 0) st.drown = Math.min(st.drownLimit, st.drown + dt);
-    else st.drown = Math.max(0, st.drown - dt * env.drownDrainRate);
+    // (4) Floor before plancher_jusqua (§3.3), logged at each start of use.
+    const fl = st.floor;
+    if (st.t < floorT) {
+      const h = st.heat < floorH, v = st.victimTime < floorV;
+      if (h) { st.heat = floorH; fl.heatSteps++; if (!fl.heatOn) log('plancher', { which: 'chaleur' }); }
+      if (v) { st.victimTime = floorV; fl.victimSteps++; if (!fl.victimOn) log('plancher', { which: 'randonneur' }); }
+      fl.heatOn = h; fl.victimOn = v;
+    } else { fl.heatOn = false; fl.victimOn = false; }
 
-    // Ladders: readable flags, then hold-to-read of the nearest readable ladder in reach.
-    for (const s of st.stations) s.readable = !s.read && stationReadable(env, stationDefs[s.index], st.t);
-    let target = -1, best = Infinity;
-    if (input.interact) {
-      world.stations.forEach((w, i) => {
-        const def = stationDefs[i];
-        const dist = hypot(w.x - p.x, w.z - p.z);
-        if (!st.stations[i].read && st.stations[i].readable && dist <= def.reachM && dist < best) { best = dist; target = i; }
-      });
-    }
-    if (target < 0) { st.reading = null; for (const s of st.stations) s.progress = 0; } else {
-      if (!st.reading || st.reading.index !== target) { st.reading = { index: target, ticks: 0, total: holdTicks[target] }; for (const s of st.stations) s.progress = 0; }
-      st.reading.ticks++;
-      st.stations[target].progress = st.reading.ticks / st.reading.total;
-      if (st.reading.ticks >= st.reading.total) {
-        st.stations[target].read = true; st.stations[target].readable = false; st.stations[target].progress = 1;
-        st.readCount++; st.reading = null;
-        log('station_read', { id: stationDefs[target].id });
-      }
-    }
+    if (st.tick % hz === 0) sample(); // one sample per second of play (§14)
 
-    // Lighthouse crank: hold E within reach of the crank (a ladder in reach has priority; they are never close).
-    {
-      const lh = st.lighthouse;
-      const can = input.interact && target < 0 && lh.charge < windTo && hypot(p.x - crank.x, p.z - crank.z) <= windReach;
-      if (!can) lh.winding = null;
-      else {
-        if (!lh.winding) lh.winding = { ticks: 0, total: windTicks };
-        lh.winding.ticks++;
-        if (lh.winding.ticks >= lh.winding.total) { lh.charge = windTo; lh.winding = null; log('lighthouse_wound'); }
-      }
-    }
-
-    // Noise (GDD 6.1): the largest source, never the sum; water multiplies it, debris does not.
-    {
-      let R = 0, src = 'none';
-      const consider = (r, source) => { if (r > R) { R = r; src = source; } };
-      if (len > 0) consider(noiseBase[moveClass] * band.noiseMult, moveClass);
-      if (st.reading || st.lighthouse.winding) consider(noiseBase.interact * band.noiseMult, 'interact');
-      world.debris.forEach((d, i) => {
-        const inside = hypot(d.x - p.x, d.z - p.z) <= debrisR;
-        if (inside && !st.debrisInside[i]) { st.debrisTicks = debrisTicks; log('debris_hit', { index: i }); }
-        st.debrisInside[i] = inside;
-      });
-      if (st.debrisTicks > 0) { st.debrisTicks--; consider(noiseBase.debris, 'debris'); }
-      st.noise.radius = R; st.noise.source = src;
-      if (R > 0 && st.tick % noiseEventTicks === 0) log('noise', { src, x: round4(p.x), z: round4(p.z), r: round4(R) });
-    }
-
-    // The Laisse.
-    let seized = false;
-    if (useThreat) {
-      const grab = threat.update({
-        t: st.t, level: st.level, trend: st.trend, noiseR: st.noise.radius, charge: st.lighthouse.charge, lamp: st.lamp,
-        player: { x: p.x, z: p.z, yaw: p.yaw, safe: band.safeFromThreat, wet: p.d >= env.wetDepth },
-      });
-      if (grab) {
-        const second = st.lastGrab !== null && st.t - st.lastGrab <= grabWindow;
-        st.grabs++;
-        log('grab', { n: second ? 2 : 1 });
-        st.reading = null; for (const x of st.stations) x.progress = 0; st.lighthouse.winding = null; // GDD 9 case 9
-        if (second) seized = true; else { st.cold = coldDuration; st.lastGrab = st.t; }
-      }
-    }
-
-    if (st.tick % sampleTicks === 0) sample();
-
-    // Outcome: victory first, then defeats.
-    const onPlatform = hypot(p.x - world.lighthouse.x, p.z - world.lighthouse.z) <= world.plateauRadius && band.safeFromThreat;
-    if (st.readCount >= needed && onPlatform) { end('victory', null); return true; }
-    if (seized) { end('defeat', 'seized'); return true; }
-    if (st.drown >= st.drownLimit && st.drownLimit > 0) { end('defeat', 'drowned'); return true; }
-    for (let i = 0; i < stationDefs.length; i++) {
-      const d = stationDefs[i];
-      if (!st.stations[i].read && st.t > d.windowEnd + d.graceS) { end('defeat', 'window_missed', { id: d.id }); return true; }
-    }
-    if (st.t >= duration) { end('defeat', 'time_up'); return true; }
+    // (5) End of the game, in this order: cold, too late, victory (§6.7).
+    if (st.heat <= 0) end('defeat', 'cold');
+    else if (st.victimTime <= 0) end('defeat', 'too_late');
+    else if (st.back && sq(p.x - refuge.x) + sq(p.y - refuge.y) <= arrival2) end('victory', null);
     return true;
   }
 
-  reset();
+  init();
   return {
-    world, env, data, seed,
-    /** Subscribes to every journal event (noise, threat_state, grab...). Returns the unsubscribe function. */
+    world, env, weather, data, seed,
+    /** Subscribes to every journal event. Returns the unsubscribe function. */
     subscribe(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },
     /** Errors thrown by listeners (kept apart from the deterministic journal; capped at 50). */
     get listenerErrors() { return listenerErrors; },
     get state() { return st; },
-    step, reset,
+    get events() { return events; },
+    step,
+    /** Voluntary stop, confirmed by the player (X then O): the game ends now, outcome "stopped" (§6.7, §9.5). */
+    quit() { if (!st.outcome) end('stopped', null); },
     telemetry() {
-      return JSON.parse(JSON.stringify({ version: 1, seed, hz, duration, outcome: st.outcome, cause: st.cause, events, samples }));
+      return JSON.parse(JSON.stringify({ version: 1, seed, hz, outcome: st.outcome, cause: st.cause, events, samples }));
     },
   };
 }

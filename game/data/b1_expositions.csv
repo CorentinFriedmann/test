@@ -1,0 +1,5 @@
+exposition_id,perte_chaleur,mult_randonneur_duo,rafale,unite,commentaire
+abri,0.05,1.0,0,pct/s ; ratio ; booléen,vallon et rochers du détour : à l abri du vent ; les rafales n y comptent pas
+normal,0.16,1.0,1,pct/s ; ratio ; booléen,piste ; descente ; combe ; abords du refuge
+expose,0.80,2.0,1,pct/s ; ratio ; booléen,brèches de la crête ; passages exposés ; épaules de la descente ; neige qui file à l horizontale
+pont,0.16,1.0,1,pct/s ; ratio ; booléen,pont de neige (comme normal) ; risque de chute dans b1_regles.csv

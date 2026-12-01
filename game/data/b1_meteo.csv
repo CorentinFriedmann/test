@@ -1,0 +1,4 @@
+palier,debut,mult_perte_chaleur,visibilite,rafales,unite,commentaire
+1,0,1.00,60,0,s ; ratio ; m ; booléen,fin de jour ventée ; on voit loin ; la visibilité sert au rendu seulement (brouillard)
+2,45,1.20,35,0,s ; ratio ; m ; booléen,la tempête forcit (étapes 2 et 3)
+3,90,1.35,18,1,s ; ratio ; m ; booléen,tempête : rafales ; traces qui s effacent ; dure jusqu à la fin

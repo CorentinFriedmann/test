@@ -1,0 +1,86 @@
+texte_id,ecran,priorite,unite,condition,texte,commentaire
+accueil_titre,accueil,,rang,toujours,DERNIÈRE POSITION CONNUE,
+accueil_regle,accueil,,rang,toujours,"Un randonneur est perdu dans la tempête. Retrouvez-le et ramenez-le au refuge avant que son temps ou votre chaleur ne tombe à zéro. Suivez ses traces et ses affaires orange, et appelez-le quand vous approchez.",la règle en 3 phrases
+accueil_son,accueil,,rang,toujours,Ce prototype n'a pas de son : c'est voulu.,évite un faux bug ou technique (validation T-044 point 7)
+accueil_touches,accueil,,rang,toujours,ZQSD ou flèches : marcher · Souris : regarder · Maj : courir · E : agir · Espace : appeler · X : arrêter la partie,
+accueil_bouton,accueil,,rang,toujours,Cliquer pour commencer,bouton plein écran ; le clic verrouille la souris
+pause_titre,pause,,rang,souris libérée ou page masquée,Partie en pause.,la simulation est arrêtée
+pause_bouton,pause,,rang,souris libérée ou page masquée,Cliquer pour reprendre,
+pause_arret,pause,,rang,souris libérée ou page masquée,X : arrêter la partie et répondre au formulaire,bouton cliquable aussi
+reouverture,formulaire,,rang,page rouverte après une fermeture sans formulaire,"La partie précédente s'est arrêtée quand la page a été fermée. Répondez au formulaire, puis vous pourrez rejouer.",
+objectif_aller,hud,,rang,avant le choix du thermos,Retrouvez le randonneur.,haut centre ; permanent
+objectif_retour,hud,,rang,après le choix du thermos,Ramenez-le au refuge.,haut centre ; permanent
+compteur_randonneur,hud,,rang,toujours,Il tiendra encore {temps},sous l objectif ; {temps} = M:SS arrondi au-dessus
+jauge_chaleur,hud,,rang,toujours,Votre chaleur,étiquette de la jauge (bas gauche) ; valeur entière en pct
+rappel_arret,hud,,rang,toujours,X : arrêter,haut droite ; petit
+action_degager_en_cours,action,1,rang,dégagement en cours,Vous le dégagez…,
+action_thermos,action,2,rang,dégagé ; thermos non choisi ; à 4 m de lui ou moins,"Le thermos : 1 pour lui (+{thermos_randonneur}), 2 pour vous (+{thermos_chaleur} de chaleur).",valeurs lues dans b1_regles.csv
+action_thermos_loin,action,3,rang,dégagé ; thermos non choisi ; à plus de 4 m de lui,"Revenez près de lui : le thermos, puis le retour.",il ne vous suit pas tant que le thermos n est pas choisi
+action_degager,action,4,rang,"à 2,5 m de lui ou moins ; pas encore dégagé",E : dégagez-le.,
+action_reponse,action,5,rang,réponse à l appel active (4 s),Il a répondu ! Allez vers sa lumière.,
+action_pas_de_reponse,action,6,rang,appel sans réponse (3 s),Pas de réponse : il est trop loin.,retour visible exigé par la validation T-044 ; neutre sur la direction (K5 c)
+action_combe,action,7,rang,étape 4 ; pas encore trouvé,"Son bonnet montre où il est allé. Avancez dans cette direction, puis appelez-le (Espace).",
+action_couloir,action,8,rang,pont effondré ; à 8 m de P ou de Q ou moins,"Le pont s'est effondré : passez par le fond du ravin, ou par les rochers.",
+action_pont,action,9,rang,aller ; à 8 m de P ou moins ; pont intact,"Le pont de neige est fissuré : traversez en marchant, ou contournez par les rochers.",
+action_fausse_trace,action,10,rang,à 6 m de W ou moins,Ce n'est pas sa trace : revenez à la fourche.,
+action_fourche,action,11,rang,à 8 m de K ou moins ; aller,Les traces se séparent : cherchez un indice orange.,
+action_refuge_sans_lui,action,12,rang,étape 2 ou plus ; pas de retour ; à 15 m du refuge ou moins,Il est toujours là-haut. Repartez vers le fanion.,
+action_piste,action,13,rang,étapes 2 et 3,Suivez ses traces et ses affaires orange.,
+action_depart,action,14,rang,étape 1,"Rejoignez le fanion : par la crête (courte, ventée) ou par le vallon (abrité, plus long).",
+action_retour_ravin,action,15,rang,retour ; à 8 m de L ou moins,"Repassez le ravin : par le pont fissuré (court) ou par les rochers (plus long, sans risque).",
+action_retour_combe,action,16,rang,retour ; dans la combe,Revenez vers son bonnet : le ravin est juste après.,
+action_retour_fanion,action,17,rang,retour ; à 8 m de F ou moins,"Vers le refuge : par la crête (courte, ventée) ou par le vallon (abrité, plus long).",
+action_retour,action,18,rang,retour ; autres cas,Suivez la lumière du refuge.,
+invite_sac,invite,,rang,atteint F (aller),Son sac. Ses traces partent vers le nord.,
+invite_gant,invite,,rang,atteint G,Son gant : c'est sa trace.,
+invite_baton,invite,,rang,atteint B,Son bâton.,
+invite_gourde,invite,,rang,atteint H,Sa gourde. Ses traces vont vers le pont.,
+invite_rocher,invite,,rang,atteint W,La trace finit sous un rocher : ce n'est pas lui.,
+invite_bonnet,invite,,rang,atteint L (aller),"Son bonnet. Ici, ses traces disparaissent sous la neige.",
+invite_vent,invite,,rang,première entrée en zone exposée de la partie,Le vent vous glace.,une seule fois
+invite_chute,invite,,rang,chute seul,Le pont cède ! Vous tombez au fond du ravin.,
+invite_chute_duo,invite,,rang,chute à deux,Le pont cède sous vous deux !,
+invite_couloir,invite,,rang,après une chute,Remontez par le couloir.,
+invite_appel,invite,,rang,appel,Ohé !,"pendant l appel (1,5 s)"
+invite_trouve,invite,,rang,à 5 m de lui ou moins (première fois),Il est là !,
+invite_lumiere,invite,,rang,retour ; lumière du refuge apparue,"La lumière du refuge, en contrebas.",
+invite_course_duo,invite,,rang,retour ; Maj enfoncée,Il ne peut pas courir : vous avancez à son pas.,une fois par appui
+invite_bord,invite,,rang,poussée contre la limite 2 s,Trop raide par là.,
+arret_question,arret,,rang,touche X,Arrêter la partie et répondre au formulaire ?,simulation en pause
+arret_oui,arret,,rang,touche X,O : oui,bouton cliquable aussi
+arret_non,arret,,rang,touche X,"N : non, reprendre",Échap aussi
+fin_victoire_titre,fin,,rang,victoire,Vous l'avez ramené vivant.,
+fin_victoire_raison,fin,,rang,victoire,"Il lui restait {temps}, et à vous {chaleur} de chaleur.",
+fin_trop_tard_titre,fin,,rang,son temps à zéro,Vous êtes arrivé trop tard.,
+fin_trop_tard_raison_aller,fin,,rang,son temps à zéro avant la découverte,Son temps est tombé à zéro avant que vous le trouviez.,
+fin_trop_tard_raison_retour,fin,,rang,son temps à zéro après la découverte,Son temps est tombé à zéro pendant le retour.,
+fin_froid_titre,fin,,rang,votre chaleur à zéro,Trop froid pour continuer : l'équipe vient vous chercher.,
+fin_froid_raison,fin,,rang,votre chaleur à zéro,Votre chaleur est tombée à zéro.,
+fin_arret_titre,fin,,rang,arrêt volontaire,Partie arrêtée.,
+fin_resume,fin,,rang,toujours,Minute : {minute} · Étape {etape}/6,
+form_titre,formulaire,,rang,toujours,"Quatre réponses, puis la ligne à recopier",libre (hors texte gelé)
+form_champs,formulaire,,rang,toujours,Issue : {issue} · Minute : {minute} · Étape {etape}/6 · Graine {graine},rempli par le jeu
+form_raison_question,formulaire,,rang,toujours,Pourquoi la partie s'est-elle arrêtée ?,GELÉ
+form_raison_reponses,formulaire,,rang,toujours,fini|ennuyé|trop dur|pas compris|bug ou technique|autre,GELÉ ; séparateur | ; aucune présélection
+form_raison_fini,formulaire,,rang,toujours,fini signifie que la partie s'est terminée d'elle-même (gagnée ou perdue).,GELÉ (définition du §7.1) ; affichée en petit sous les raisons ; voir point à trancher
+form_phrase,formulaire,,rang,toujours,"En une phrase, si vous voulez :",GELÉ ; facultatif
+form_q1,formulaire,,rang,toujours,"Q1. Avez-vous compris quoi faire, sans aide ?",GELÉ
+form_q1_reponses,formulaire,,rang,toujours,oui|en partie|non,GELÉ
+form_q2,formulaire,,rang,toujours,Q2. Vous êtes-vous senti pressé par le temps ou le froid ?,GELÉ
+form_q2_reponses,formulaire,,rang,toujours,oui|un peu|non,GELÉ
+form_q3,formulaire,,rang,toujours,Q3. Envie de jouer une autre mission ?,GELÉ
+form_q3_reponses,formulaire,,rang,toujours,oui|peut-être|non,GELÉ
+form_attente,formulaire,,rang,moins de quatre réponses,La ligne à recopier apparaîtra quand les quatre réponses seront données.,
+form_ligne_titre,formulaire,,rang,quatre réponses données,Ligne à recopier :,
+form_ligne_p1,formulaire,,rang,quatre réponses données,"B1 v1.2 · P1 : {issue} · {minute} · étape {etape}/6 · {raison} · {q1} / {q2} / {q3} · graine {graine} · séance : {parties}, {temps_cumule}",GELÉ (format du §7.1) ; {parties} = 1 partie ou k parties
+form_ligne_derniere,formulaire,,rang,au moins deux parties dans la séance,· dernière : {issue} · {minute} · étape {etape}/6 · {raison} · {q1} / {q2} / {q3} · graine {graine},GELÉ ; ajouté à la suite après une espace (le lecteur CSV retire les espaces de bord)
+form_ligne_phrase,formulaire,,rang,phrase libre non vide,« {phrase} »,"ajoutée après une espace ; entre guillemets ; une seule partie : seulement si la phrase n'est pas vide ; dès deux parties : toujours P1 puis la dernière, « » si vide ; retours à la ligne remplacés par des espaces (K5 b)"
+form_copier,formulaire,,rang,ligne affichée,Copier la ligne,
+form_copie_ok,formulaire,,rang,copie réussie,Copié. Collez-la dans la conversation.,
+form_copie_bloquee,formulaire,,rang,copie bloquée,"Copie bloquée : la ligne est sélectionnée, faites Ctrl+C.",
+form_rejouer,formulaire,,rang,ligne affichée,Rejouer,nouvelle graine ; même séance
+form_issue_gagnee,formulaire,,rang,issue remplie par le jeu,gagnée,GELÉ (§7.1) (K5 a)
+form_issue_perdue,formulaire,,rang,issue remplie par le jeu,perdue,GELÉ (§7.1) (K5 a)
+form_issue_arretee,formulaire,,rang,issue remplie par le jeu,arrêtée,GELÉ (§7.1) (K5 a)
+form_partie,formulaire,,rang,séance d une partie,partie,GELÉ (format de la ligne : 1 partie) (K5 a)
+form_parties,formulaire,,rang,séance de plusieurs parties,parties,GELÉ (format de la ligne : k parties) (K5 a)

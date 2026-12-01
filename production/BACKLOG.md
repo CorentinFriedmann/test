@@ -54,7 +54,7 @@
 | T-043 | Réalisation des corrections du prototype P2 et nouvelle version jouable | gameplay-programmer | T-042 | VALIDÉ AVEC RÉSERVES |
 | T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | VALIDÉ AVEC RÉSERVES |
 | T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | VALIDÉ AVEC RÉSERVES |
-| T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | EN COURS |
+| T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | EN REVUE BOSS |
 | T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | À FAIRE |
 
 ---
@@ -603,7 +603,7 @@
 - **Contexte / références** : Condition de la Boss (`production/validations/PORTE_P2_ESSAI2.md`, conditions 1 à 3) : noter la minute et la raison de l'arrêt, prototype « plaisir » d'abord. Modèle : `docs/design/GDD.md`, `docs/design/P2_CORRECTIONS.md`, `docs/qa/QUESTIONNAIRE_P2.md`. Revue de pôle du game-director avant la Boss. Mode économe.
 
 ### T-046 : Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé)
-- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-045 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN COURS
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-045 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN REVUE BOSS
 - **Livrables** :
   - `game/src/sim/`
   - `game/data/b1_*.csv`
