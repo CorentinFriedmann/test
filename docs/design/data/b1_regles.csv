@@ -1,0 +1,68 @@
+param_id,categorie,valeur,unite,statut,commentaire
+sim_pas,global,0.0333,s,FIXE,pas de simulation fixe (30 Hz) repris du socle ; hz = round(1/sim_pas)
+graine_min,global,10000,int,FIXE,graine tirée au hasard à chaque partie par main.js hors simulation ; jamais choisie (URL ?seed seulement avec ?test=1)
+graine_max,global,99999,int,FIXE,borne haute de la graine ; affichée dans la ligne de résultat
+etapes_total,global,6,count,FIXE,étapes de la boucle de 5 minutes (CONCEPT_B_WEB §2.2) ; formulaire : étape n/6
+carte_x_min,terrain,-60,m,FIXE,limite ouest de la zone jouable (x vers l est ; y vers le nord ; porte du refuge en 0 0)
+carte_x_max,terrain,60,m,FIXE,limite est
+carte_y_min,terrain,-10,m,FIXE,limite sud (derrière le refuge)
+carte_y_max,terrain,230,m,FIXE,limite nord (fond de la combe)
+largeur_couloir,terrain,10,m,A_REGLER,largeur marchable de chaque tronçon de b1_troncons.csv ; au-delà pente trop raide (mur souple : on glisse le long)
+rayon_place,terrain,8,m,A_REGLER,disque marchable autour de chaque lieu de b1_lieux.csv
+combe_rayon,terrain,60,m,FIXE,zone de recherche : disque centré sur le bonnet L limité au sud par ravin_y_nord ; exposition normale
+ravin_y_sud,terrain,142,m,FIXE,rive sud du ravin ; infranchissable sauf pont ; rochers du détour ; fond du ravin après effondrement
+ravin_y_nord,terrain,156,m,FIXE,rive nord du ravin
+refuge_rayon_arrivee,terrain,6,m,FIXE,victoire quand le duo entre dans ce rayon autour de la porte R
+vitesse_marche,joueur,2.0,m/s,A_REGLER,marche seul dans la neige
+vitesse_course,joueur,2.5,m/s,A_REGLER,Maj maintenue ; seul uniquement
+vitesse_duo,joueur,1.4,m/s,A_REGLER,pendant le retour vous avancez à son pas ; course impossible
+hauteur_yeux,joueur,1.70,m,FIXE,caméra à la première personne
+chaleur_depart,chaleur,100,pct,FIXE,jauge Votre chaleur au départ ; plafond
+chaleur_perte_mult,chaleur,1.00,ratio,FIXE,levier du §7.5 du critère B1 v1.2 : multiplie toutes les pertes de chaleur (par seconde ; appel ; chute)
+mult_course,chaleur,2.0,ratio,A_REGLER,pertes par seconde multipliées en courant
+cout_appel,chaleur,2,pct,A_REGLER,chaleur perdue à chaque appel
+chute_perte_seul,chaleur,25,pct,A_REGLER,part de la chaleur courante perdue si le pont cède sous vous seul ; proportionnelle donc jamais mortelle
+chute_perte_duo,chaleur,20,pct,A_REGLER,part de la chaleur courante perdue si le pont cède sous vous deux
+thermos_chaleur,chaleur,20,pct,A_REGLER,gain si vous gardez le thermos (plafonné à chaleur_depart)
+fourche_proba_est,piste,0.5,ratio,FIXE,probabilité (tirée par la graine) que la bonne trace parte vers l est à la fourche K ; sinon miroir à l ouest
+randonneur_temps_min,randonneur,350,s,A_REGLER,temps de départ du randonneur tiré par la graine (uniforme entre min et max)
+randonneur_temps_max,randonneur,410,s,A_REGLER,borne haute du temps de départ
+randonneur_temps_mult,randonneur,1.00,ratio,FIXE,levier du §7.5 du critère B1 v1.2 : multiplie le temps de départ
+randonneur_perte_base,randonneur,1.0,s/s,FIXE,son temps baisse d une seconde par seconde de jeu ; multiplié à deux selon b1_expositions.csv
+chute_duo_randonneur,randonneur,50,s,A_REGLER,temps perdu par le randonneur si le pont cède sous vous deux
+thermos_randonneur,randonneur,90,s,A_REGLER,gain de son temps si vous lui donnez le thermos
+randonneur_distance_min,randonneur,28,m,A_REGLER,distance au bonnet L tirée par la graine (uniforme)
+randonneur_distance_max,randonneur,48,m,A_REGLER,borne haute de la distance au bonnet
+randonneur_angle_max,randonneur,70,deg,A_REGLER,direction depuis L tirée entre -70 et +70 degrés autour du nord
+bonnet_erreur_max,randonneur,10,deg,A_REGLER,écart maximal (tiré par la graine) entre la direction montrée par le bonnet et la vraie direction
+randonneur_visible,randonneur,5,m,A_REGLER,à moitié enseveli : sans réponse à l appel on ne le voit qu à cette distance
+degager_portee,randonneur,2.5,m,FIXE,distance maximale pour le dégager (E)
+degager_duree,randonneur,2,s,FIXE,un appui sur E ; immobile pendant ce temps ; aucune touche à maintenir
+thermos_portee,randonneur,4,m,FIXE,le choix du thermos (1 ou 2) n est possible qu à cette distance de lui
+appel_portee,appel,40,m,A_REGLER,il répond si vous êtes à cette distance de lui ou moins
+appel_duree,appel,1.5,s,FIXE,vous êtes immobile le temps de crier ; un nouvel appel est possible juste après
+reponse_duree,appel,4,s,FIXE,sa frontale clignote et une flèche montre son côté pendant cette durée
+pas_de_reponse_duree,appel,3,s,FIXE,durée du texte Pas de réponse
+pont_proba_marche,pont,0.35,ratio,A_REGLER,probabilité que le pont cède au passage de son milieu : seul en marchant
+pont_proba_course,pont,0.55,ratio,A_REGLER,seul en courant
+pont_proba_duo,pont,0.50,ratio,A_REGLER,à deux (course impossible)
+pont_point_test,pont,0.5,ratio,FIXE,le tirage a lieu au milieu du pont avec l allure de ce moment ; un tirage par traversée
+couloir_longueur,pont,24,m,FIXE,remontée après une chute ; après effondrement le passage par le fond du ravin = descente puis remontée de cette longueur
+rafale_ecart_min,meteo,12,s,A_REGLER,écart entre deux débuts de rafale tiré par la graine (palier 3 seulement)
+rafale_ecart_max,meteo,16,s,A_REGLER,borne haute de l écart ; doit rester inférieure à temps_mort_max
+rafale_duree,meteo,3,s,FIXE,durée d une rafale
+rafale_mult,meteo,1.5,ratio,A_REGLER,pertes de chaleur multipliées pendant une rafale hors abri
+trace_fondu_duree,meteo,20,s,FIXE,les traces de pas du randonneur s effacent sur cette durée à partir du début du palier 3 ; les objets orange restent
+lumiere_rayon_bonnet,retour,25,m,FIXE,au retour la lumière du refuge apparaît (événement) à moins de cette distance du bonnet L
+plancher_jusqua,plancher,180,s,FIXE,avant ce temps de partie aucune défaite possible (planchers ci-dessous) ; aucune victoire possible par les distances
+plancher_chaleur,plancher,5,pct,FIXE,avant plancher_jusqua la chaleur ne descend pas sous cette valeur ; aucun automate ne doit l atteindre
+plancher_randonneur,plancher,20,s,FIXE,avant plancher_jusqua son temps ne descend pas sous cette valeur
+evenement_rayon_indice,evenements,6,m,FIXE,un indice compte comme atteint à cette distance (invite et événement)
+evenement_rayon_decision,evenements,8,m,FIXE,un point de décision compte comme atteint à cette distance
+temps_mort_max,evenements,20,s,FIXE,règle T-044 §3.3 : plus long intervalle sans événement de jeu chez prudent et imprudent
+invite_duree,interface,3,s,FIXE,durée d affichage d une invite contextuelle
+borne_message_delai,interface,2,s,FIXE,temps passé à pousser contre la limite avant le texte Trop raide par là
+refuge_message_rayon,interface,15,m,FIXE,revenu près du refuge sans lui (étape 2 ou plus) : texte Il est toujours là-haut
+alerte_randonneur,interface,60,s,FIXE,sous ce temps le compteur Il tiendra encore passe en orange pâle (alerte de jauge : ne compte pas comme événement)
+alerte_chaleur,interface,25,pct,FIXE,sous cette chaleur la jauge pulse en orange (alerte de jauge : ne compte pas comme événement)
+memo_periode,stockage,1,s,FIXE,période d écriture de la minute dans le stockage local pendant une partie (plus à chaque mise en pause)

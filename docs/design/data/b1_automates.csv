@@ -1,0 +1,25 @@
+profil,param_id,valeur,unite,commentaire
+tous,graine_reglage_debut,1,int,graines de réglage : 1 à 20 (au moins 20 par profil)
+tous,graine_reglage_fin,20,int,
+tous,graine_controle_debut,21,int,graines de contrôle : 21 à 40 ; mêmes seuils ; jamais utilisées pour régler
+tous,graine_controle_fin,40,int,
+tous,duree_min,180,s,chaque partie de chaque profil dure au moins 3:00 sur toutes les graines
+tous,plancher_atteint_max,0,count,nombre de parties où un plancher (b1_regles.csv) a servi : 0 exigé pour les trois profils
+prudent,victoires_min,18,count,sur 20 graines (90 %) dans chaque lot
+prudent,duree_partie_min,240,s,profil de référence : chaque partie entre 4:00 et 6:00
+prudent,duree_partie_max,360,s,
+prudent,temps_mort_max,20,s,plus long intervalle sans événement de jeu (liste au §7 de B1_SPEC)
+prudent,appel_premier,12,m,distance parcourue depuis le bonnet dans sa direction avant le premier appel
+prudent,appel_pas,10,m,distance parcourue entre deux appels sans réponse
+prudent,plan_recherche,30,m,coût prévu de la recherche avant découverte (marche normale) ; plus un appel
+prudent,plan_vers_bonnet,38,m,distance prévue du randonneur au bonnet avant découverte
+prudent,marge_chute_min,0,pct,refuse un plan si une chute au prochain pont laisse une réserve prévue à 0 ou moins
+imprudent,victoires_max,2,count,sur 20 graines (perd au moins 90 %) dans chaque lot
+imprudent,temps_mort_max,20,s,
+imprudent,appel_pas,8,m,appelle dès le bonnet puis tous les 8 m en courant dans sa direction
+passif,victoires_max,2,count,sur 20 graines (perd au moins 90 %) dans chaque lot
+passif,balayage_ligne_1,12,m,lignes est-ouest au nord du bonnet L
+passif,balayage_ligne_2,24,m,
+passif,balayage_ligne_3,36,m,
+passif,balayage_ligne_4,48,m,
+passif,balayage_demi_largeur,50,m,chaque ligne va de x(L) - 50 à x(L) + 50 ; puis le balayage repart en sens inverse
