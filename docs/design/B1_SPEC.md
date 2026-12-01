@@ -4,8 +4,8 @@
 |---|---|
 | **Tâche** | T-045 |
 | **Auteur** | `game-designer` |
-| **Version** | 1.0 du 2026-11-30 |
-| **Statut** | Soumis à la revue du `game-director`, puis à la validation de la Boss |
+| **Version** | 1.1 du 2026-12-01 |
+| **Statut** | Validé avec réserves par la Boss (`production/validations/T-045.md`) |
 | **Pour** | `gameplay-programmer` (T-046 simulation et automates, T-047 prototype) |
 | **Sources** | `production/DECISIONS.md` · fiche T-045 de `production/BACKLOG.md` · `docs/vision/CONCEPT_B_WEB.md` v1.2 (critère de lecture B1 v1.2 gelé, §7) · `production/validations/T-044.md` · `production/validations/PLAN_B1.md` (R3, R4) · `docs/tech/ARCHITECTURE.md` · modèles `docs/design/GDD.md`, `docs/design/P2_CORRECTIONS.md` |
 | **Données** | `docs/design/data/b1_regles.csv`, `b1_expositions.csv`, `b1_meteo.csv`, `b1_lieux.csv`, `b1_troncons.csv`, `b1_automates.csv`, `b1_textes.csv`. **Elles font foi pour les chiffres** ; ce document explique. Les longueurs de chemin sont calculées depuis les coordonnées de `b1_lieux.csv` (rappelées dans `b1_troncons.csv`). |
@@ -88,32 +88,35 @@ Repères de temps : **moyenne de l'automate prudent** sur 1 000 graines du modè
      │            COMBE (recherche) : disque de 60 m    │
      │            autour de L ; le randonneur est       │
      │            entre 28 et 48 m de L, à ±70° du nord │
- 166 │                    L bonnet ───────── D2e        │
+ 166 │                    L bonnet ── J2 ──── D2e       │
+ 161 │                    J1                            │
  156 │                    Q                   D2 (vent) │  rive nord
      │  ≈≈≈≈≈≈≈≈ RAVIN ≈≈ PONT ≈≈≈≈≈≈≈≈≈≈≈≈≈≈ rochers   │
  142 │                    P ──── D1 (vent) ── D1e       │  rive sud
-     │                  ╱ │                            │
+ 136 │                  ╱ J3                           │
  129 │            H gourde │ M1 (vent, retour)          │
  113 │         B bâton     │                            │
-     │      W rocher       │                            │
+ 108 │      W rocher       J4                           │
   92 │    W1 ─┐   G gant   │ M2 (vent, retour)          │
   84 │        └── K fourche┘                           │
-  62 │  C2e      F fanion ─── V4 (vent) ── V3           │
+  62 │  C2e      F fanion ─ J6 ─ V4 (vent) ── V3        │
+  56 │        J5                                        │
   36 │  C2 (vent)                      V2e  V2 (vent)   │
   27 │ C1e                                              │
   14 │  C1 (vent)                  V1e   V1 (vent)      │
+  11 │      J8           J7                             │
    8 │             S0 bifurcation                       │
    0 │             R refuge (lumière chaude)            │
  -10 └─────────────────────────────────────────────────┘
         x = -60                                 x = +60
 ```
 
-Le schéma montre la bonne trace à l'est (G, B, H) ; si la graine la met à l'ouest, G, B, H, W1 et W sont pris en miroir autour de x = -4 (colonne `miroir` de `b1_lieux.csv`).
+Le schéma montre la bonne trace à l'est (G, B, H) ; si la graine la met à l'ouest, G, B, H, W1 et W sont pris en miroir autour de x = -4 (colonne `miroir` de `b1_lieux.csv`). **J1 à J8 sont les jalons du retour** (§6.6) : ils n'existent qu'au retour, sur les deux branches de chaque décision du retour (J1 et J2 après le bonnet, J5 et J6 après le fanion, J7 et J8 au bas du vallon et de la crête) et sur la descente commune (J3, J4).
 
 ### 2.2 Zone jouable
 
 - Le joueur se déplace librement dans la **zone marchable** : l'union des **couloirs** de largeur `largeur_couloir` autour de chaque tronçon de `b1_troncons.csv`, des **places** de rayon `rayon_place` autour de chaque lieu de `b1_lieux.csv`, et de la **combe** (disque de rayon `combe_rayon` centré sur L, limité au sud par `ravin_y_nord`), le tout dans le rectangle `carte_x_min` à `carte_x_max`, `carte_y_min` à `carte_y_max`. Hors de cette zone : pente trop raide, **mur souple** (le joueur glisse le long, comme le mur invisible d'ESTRAN).
-- La **descente** (tronçons T29 à T33, de P à F) n'est marchable qu'au retour : à l'aller, c'est une barre rocheuse ; au retour, la neige soufflée la rend praticable. Elle n'existe pas avant le choix du thermos (simplicité : aucun raccourci à l'aller). La colonne `sens` de `b1_troncons.csv` n'a pas d'autre effet : au retour, la piste de l'aller reste marchable (plus longue que la descente).
+- La **descente** (tronçons T29 à T33, de P à F) n'est marchable qu'au retour : à l'aller, c'est une barre rocheuse ; au retour, la neige soufflée la rend praticable. Elle n'existe pas avant le choix du thermos (simplicité : aucun raccourci à l'aller). Il en va de même des **places** de ses lieux (M1, M1e, M2, M2e et les jalons J3 et J4) : elles ne sont marchables qu'au retour, pour ne créer à l'aller aucun passage imprévu près de K et de H. Les places des autres jalons (J1, J2, J5 à J8) sont sur des couloirs déjà marchables et n'ajoutent rien. La colonne `sens` de `b1_troncons.csv` n'a pas d'autre effet : au retour, la piste de l'aller reste marchable (plus longue que la descente).
 - Le **ravin** (entre `ravin_y_sud` et `ravin_y_nord`) est infranchissable sauf par le **pont** (P-Q), par les **rochers** du détour (D1-D2), et, après un effondrement du pont, par le **fond du ravin** (§6.3).
 - **Exposition** du joueur : celle du tronçon le plus proche (`b1_troncons.csv`, colonne `exposition`) ; la combe et les places sont « normal ». Les effets de chaque exposition sont dans `b1_expositions.csv` (H1, code visuel).
 
@@ -226,7 +229,7 @@ Cinq commandes de jeu (se déplacer, regarder, courir, agir, appeler), comme le 
 
 - L'étape 4 commence au bonnet L (ou à l'entrée dans la combe). Invite : « Son bonnet. Ici, ses traces disparaissent sous la neige. ». Le bonnet est posé avec un court reste de trace qui **montre la direction** du randonneur, à `bonnet_erreur_max` (10°) près.
 - **Le randonneur** est immobile, à moitié enseveli, à 28 à 48 m de L. Sans réponse à l'appel, on ne le voit qu'à `randonneur_visible` (5 m) : le trouver par hasard est rare (H4 : une découverte méritée, pas une chance).
-- **L'appel** (Espace) : vous êtes immobile `appel_duree` (1,5 s), texte « Ohé ! », coût `cout_appel` (2). S'il est à `appel_portee` (40 m) ou moins, **il répond** : sa frontale clignote dans la brume pendant `reponse_duree` (4 s), visible jusqu'à la portée de l'appel, et une flèche du HUD montre son côté ; texte « Il a répondu ! Allez vers sa lumière. ». Sinon, **retour visible** pendant `pas_de_reponse_duree` (3 s) : « Pas de réponse : il est plus loin. » (exigence de la validation T-044). Pas de recharge : on peut rappeler tout de suite, mais chaque appel coûte de la chaleur.
+- **L'appel** (Espace) : vous êtes immobile `appel_duree` (1,5 s), texte « Ohé ! », coût `cout_appel` (2). S'il est à `appel_portee` (40 m) ou moins, **il répond** : sa frontale clignote dans la brume pendant `reponse_duree` (4 s), visible jusqu'à la portée de l'appel, et une flèche du HUD montre son côté ; texte « Il a répondu ! Allez vers sa lumière. ». Sinon, **retour visible** pendant `pas_de_reponse_duree` (3 s) : « Pas de réponse : il est trop loin. » (exigence de la validation T-044). Ce texte est vrai partout et ne pousse dans aucune direction : la direction est donnée par la prochaine action (priorité 7 du §9.3). Pas de recharge : on peut rappeler tout de suite, mais chaque appel coûte de la chaleur.
 - **Aucune impasse** : il ne bouge jamais, l'appel fonctionne partout, le bonnet et les objets orange ne s'effacent pas, et la prochaine action rappelle quoi faire. Il reste trouvable tant que la partie n'est pas perdue.
 - Trop tôt (dès le bonnet, quand il est à plus de 40 m) : un appel sans réponse, 2 de chaleur perdus. Trop tard (on avance sans appeler) : on passe à côté sans le voir.
 
@@ -242,6 +245,7 @@ Cinq commandes de jeu (se déplacer, regarder, courir, agir, appeler), comme le 
 - **Au bonnet L** : repasser le ravin par le **pont** (17,1 s, risque de chute à deux 0,50) ou par les **rochers** (44 s, sans risque, deux passages exposés où son temps baisse deux fois plus vite).
 - **Descente** de P au fanion F (80 m, deux épaules ventées de 5 m) : commune aux deux choix.
 - **Au fanion F** : la **crête** (67,7 m jusqu'au refuge, deux brèches) ou le **vallon** (102,5 m, abrité sauf trois passages).
+- **Jalons du retour** (J1 à J8, `b1_lieux.csv`, événement `retour:repere`) : des jalons à neige du refuge, à bande **jaune chaud** comme sa lumière (sécurité), **jamais orange** (l'orange est au randonneur). Ils n'existent qu'au retour : ils apparaissent au choix du thermos. Chacun compte comme un repère atteint à `evenement_rayon_indice` (§7.1). Ils sont placés **sur les deux branches de chaque décision du retour**, avec le même aspect : J1 (vers le pont) et J2 (vers les rochers) juste après le bonnet ; J5 (crête) et J6 (vallon) juste après le fanion ; J7 et J8 au bas du vallon et de la crête ; J3 et J4 sur la descente, commune à tous. Aucun jalon ne désigne donc un chemin (règle « aucun choix dominant », concept §3.4). Ils ne changent aucune exposition : ni nouvelle mécanique, ni nouvelle commande.
 - **Victoire** : le duo entre dans le rayon `refuge_rayon_arrivee` (6 m) autour de la porte R. Revenir au refuge sans lui ne fait rien (« Il est toujours là-haut. Repartez vers le fanion. », à `refuge_message_rayon` du refuge, à partir de l'étape 2).
 
 ### 6.7 Fin de partie et ordre des contrôles
@@ -263,7 +267,8 @@ La simulation journalise ces événements ; le **temps mort** est le plus long i
 | Type (journal) | Quand | Sous-type |
 |---|---|---|
 | `decision` | point de décision atteint (`evenement_rayon_decision`) | S0, K (à chaque arrivée), P à l'aller ; L et F au retour ; choix du thermos |
-| `indice` | indice atteint (`evenement_rayon_indice`), à l'aller seulement, première fois | F, V3, G, B, H, W, L ; et la lumière du refuge au retour |
+| `indice` | à l'aller : indice atteint (`evenement_rayon_indice`), première fois ; au retour : lumière du refuge apparue (`lumiere_rayon_bonnet`) | F, V3, G, B, H, W, L à l'aller ; `lumiere` au retour |
+| `repere` | au retour seulement : jalon atteint (`evenement_rayon_indice`), première fois | J1 à J8 (`b1_lieux.csv`, `retour:repere`) |
 | `danger` | entrée dans une zone exposée (à chaque entrée) ; entrée sur le pont ; chute ; début de la descente et de la remontée du couloir | `vent`, `pont`, `chute`, `couloir` |
 | `appel` | réponse à l'appel | `reponse` seulement |
 | `decouverte` | randonneur vu (5 m) ; dégagé | `vu`, `degage` |
@@ -273,24 +278,41 @@ La simulation journalise ces événements ; le **temps mort** est le plus long i
 
 ### 7.2 Comment la règle est tenue
 
-- **Par le terrain**, à l'aller : un événement au plus tous les 31,7 m de marche (15,8 s à 2,0 m/s) sur tous les itinéraires. Calculé depuis `b1_lieux.csv` et `b1_troncons.csv` :
+- **Par le terrain**, mesuré d'un bout à l'autre de **chaque itinéraire complet**, jonctions comprises, avec la logique du §7.1 (rayons des lieux, entrées de zone exposée ; rafales et paliers exclus). À l'aller, de la porte du refuge à l'indice L ; au retour, du randonneur (au pire à 48 m du bonnet) jusqu'à l'arrivée (6 m du refuge), pour toutes les combinaisons : pont, pont avec chute à deux puis couloir, fond du ravin si le pont s'est effondré à l'aller, rochers, puis crête ou vallon. **Règle du retour (validation T-045, K1) : au plus 28,0 m, soit 20,0 s à `vitesse_duo`, entre deux événements de terrain.** Sortie de `python3 docs/design/outils/b1/b1.py parcours` (calculée depuis `b1_lieux.csv` et `b1_troncons.csv`), reproduite telle quelle :
 
-| Itinéraire | Longueur | Plus long trajet sans événement de terrain |
-|---|---|---|
-| Crête, aller (S0-F) | 59,7 m | 28,4 m, soit 14,2 s à la marche |
-| Vallon, aller | 94,5 m | 26,9 m, soit 13,5 s |
-| Piste (F-P) | 89,3 m | 22,0 m, soit 11,0 s |
-| Fausse trace (K-W-K) | 63,3 m | 31,7 m, soit 15,8 s |
-| Pont (P-L) | 24,0 m | 24,0 m, soit 12,0 s |
-| Détour (P-L) | 61,7 m | 26,6 m, soit 13,3 s |
-| Retour pont (L-P) | 24,0 m | 14,0 m, soit 10,0 s au pas du duo |
-| Retour détour (L-P) | 61,7 m | 21,6 m, soit 15,5 s |
-| Descente (P-F) | 80,0 m | 32,0 m, soit 22,9 s |
-| Retour crête (F-R) | 67,7 m | 30,1 m, soit 21,5 s |
-| Retour vallon (F-R) | 102,5 m | 34,9 m, soit 24,9 s |
+```text
+ALLER (durée à 2,0 m/s)
+itinéraire                                                          longueur  sans événement   durée  entre
+crête, pont                                                          175,0 m          22,8 m  11,4 s  vent C1-C1e -> vent C2-C2e
+crête, pont avec chute                                               192,0 m          28,0 m  14,0 s  couloir -> indice L
+crête, rochers                                                       212,7 m          22,8 m  11,4 s  vent C1-C1e -> vent C2-C2e
+crête, fausse trace d abord, pont                                    238,4 m          33,7 m  16,8 s  décision K -> indice W
+crête, fausse trace d abord, pont avec chute                         255,4 m          33,7 m  16,8 s  décision K -> indice W
+crête, fausse trace d abord, rochers                                 276,0 m          33,7 m  16,8 s  décision K -> indice W
+vallon, pont                                                         209,8 m          27,7 m  13,8 s  décision S0 -> vent V1-V1e
+vallon, pont avec chute                                              226,8 m          28,0 m  14,0 s  couloir -> indice L
+vallon, rochers                                                      247,5 m          27,7 m  13,8 s  décision S0 -> vent V1-V1e
+vallon, fausse trace d abord, pont                                   273,2 m          33,7 m  16,8 s  décision K -> indice W
+vallon, fausse trace d abord, pont avec chute                        290,2 m          33,7 m  16,8 s  décision K -> indice W
+vallon, fausse trace d abord, rochers                                310,9 m          33,7 m  16,8 s  décision K -> indice W
 
-- **Par la tempête**, au palier 3 (la recherche et tout le retour) : une rafale au plus tous les 16 s (`rafale_ecart_max`, inférieur à `temps_mort_max`). Au retour, le terrain seul laisse jusqu'à 25 s entre deux événements ; ce sont les rafales qui ramènent le temps mort sous 20 s. Je le dis franchement (§18, point 2) : le critère compte un changement de météo comme un événement, et une rafale a un vrai effet (chaleur, visibilité), mais ce n'est pas une décision.
-- **Mesure du modèle de contrôle** (2 000 parties de chaque profil) : temps mort de **16,1 s au plus** chez le prudent et de **16,0 s** chez l'imprudent ; **hors rafales**, 28,5 s au plus (médiane de 22,9 s chez le prudent).
+RETOUR (durée à 1,4 m/s)
+itinéraire                                                          longueur  sans événement   durée  entre
+combe, pont, descente, crête                                         213,7 m          24,0 m  17,1 s  vent M2-M2e -> décision F
+combe, pont, descente, vallon                                        248,5 m          27,0 m  19,3 s  vent V2e-V2 -> vent V1e-V1
+combe, pont avec chute à deux, descente, crête                       230,7 m          24,0 m  17,1 s  couloir -> repère J3
+combe, pont avec chute à deux, descente, vallon                      265,5 m          27,0 m  19,3 s  vent V2e-V2 -> vent V1e-V1
+combe, fond du ravin (pont effondré à l aller), descente, crête      247,7 m          24,0 m  17,1 s  couloir -> couloir
+combe, fond du ravin (pont effondré à l aller), descente, vallon     282,5 m          27,0 m  19,3 s  vent V2e-V2 -> vent V1e-V1
+combe, rochers, descente, crête                                      251,4 m          24,0 m  17,1 s  vent M2-M2e -> décision F
+combe, rochers, descente, vallon                                     286,2 m          27,0 m  19,3 s  vent V2e-V2 -> vent V1e-V1
+
+Retour : seuil 28,0 m et 20,0 s à 1,4 m/s : tenu sur tous les itinéraires
+```
+
+  À l'aller (règle des 20 s du concept), le plus long trajet est de 33,7 m, soit 16,8 s à la marche (fausse trace). Au retour, il est de **27,0 m, soit 19,3 s** au pas du duo, sur tous les itinéraires : le terrain seul tient la règle, grâce aux jalons du retour (§6.6).
+- **Par la tempête**, au palier 3 (la recherche et tout le retour) : une rafale au plus tous les 16 s (`rafale_ecart_max`, inférieur à `temps_mort_max`). Dans la combe, où la tempête fait l'identité de l'étape 4, elles suffisent avec les réponses à l'appel ; au retour, elles ne sont qu'une marge en plus du terrain (validation T-045, point 2).
+- **Mesure du modèle de contrôle** (§12.4 ; graines 1-20, 21-40 et 1001-2000) : temps mort de **16,0 s au plus** chez le prudent et chez l'imprudent ; **hors rafales et paliers**, 18,9 s au plus chez le prudent et 18,6 s chez l'imprudent, sur toute la partie comme au retour (seuil `temps_mort_retour_max` : 20 s).
 - **Aucune mécanique d'attente** : pas de fenêtre à guetter, pas d'accalmie, aucun texte du jeu ne dit « attendez » (à vérifier dans `b1_textes.csv` par un test). Actions de 2 s au plus (dégager 2 s, appeler 1,5 s).
 - Le temps mort est un **garde-fou contre l'attente**, pas une preuve de plaisir.
 
@@ -365,7 +387,7 @@ La crête lui fait gagner **19 s** pour **8,8** de chaleur en plus (0,46 point p
 
 ### 8.6 Courir
 
-Taux d'échange : 0,15 point par seconde gagnée à l'abri, 0,48 en terrain normal, 2,4 en zone exposée (palier 1 ; × 1,2 et × 1,35 ensuite). Avec un départ à 100 de chaleur et 5:50 à 6:50 de son temps, une seconde de son temps « vaut » environ 0,26 point de chaleur (100 / 380) : courir est rarement rentable, sauf quand son temps devient la réserve critique et qu'il vous reste de la chaleur (en fin d'aller). Courir sur une brèche ou sur le pont est un mauvais pari lisible (fissures). C'est le comportement de l'imprudent, qui perd 100 % de ses parties.
+Taux d'échange : 0,15 point par seconde gagnée à l'abri, 0,48 en terrain normal, 2,4 en zone exposée (palier 1 ; × 1,2 et × 1,35 ensuite). Avec un départ à 100 de chaleur et 5:50 à 6:50 de son temps, une seconde de son temps « vaut » environ 0,26 point de chaleur (100 / 380). D'où la règle, lisible par le code visuel « vent visible = froid qui mord » : **courir à l'abri ou quand son temps presse ; marcher dans le vent et sur le pont**. À l'abri, courir coûte 0,15 point par seconde gagnée, moins que ce que vaut une seconde de son temps ; en terrain normal (0,48), courir ne vaut le coup que si son temps devient la réserve critique ; dans le vent (2,4) et sur le pont (fissures), c'est un mauvais pari. Courir partout, vent et pont compris, est le comportement de l'imprudent, qui perd toutes ses parties dans le modèle. **Ce que fait le prudent du modèle** (§12.2) : il court sur un tronçon dès que sa chaleur divisée par son temps dépasse le taux d'échange de la course sur ce terrain, soit 0,15 à l'abri au palier 1. Il court donc dans le vallon en début de partie et dans les parties abritées des rochers ; il ne court jamais en terrain normal, dans le vent ni sur le pont (environ 10 % de sa distance, à l'abri seulement, dans environ 7 parties sur 10 : §12.4).
 
 ### 8.7 Ce que prouvent ces calculs
 
@@ -401,7 +423,7 @@ Pause (souris libérée ou page masquée) : « Partie en pause. » · « Cliquer
 | 3 | dégagé, thermos non choisi, plus loin | Revenez près de lui : le thermos, puis le retour. |
 | 4 | à 2,5 m de lui, pas dégagé | E : dégagez-le. |
 | 5 | réponse active (4 s) | Il a répondu ! Allez vers sa lumière. |
-| 6 | appel sans réponse (3 s) | Pas de réponse : il est plus loin. |
+| 6 | appel sans réponse (3 s) | Pas de réponse : il est trop loin. |
 | 7 | étape 4, pas trouvé | Son bonnet montre où il est allé. Avancez dans cette direction, puis appelez-le (Espace). |
 | 8 | pont effondré, près de P ou de Q | Le pont s'est effondré : passez par le fond du ravin, ou par les rochers. |
 | 9 | aller, près de P, pont intact | Le pont de neige est fissuré : traversez en marchant, ou contournez par les rochers. |
@@ -459,7 +481,10 @@ Comme `guidance()` d'ESTRAN : une fonction pure `guidance(state, data)` renvoie 
 
 ### 10.3 Ce que le rendu doit rendre lisible sans texte (T-047, lisibilité seulement)
 
-Orange saturé pour tout ce qui est à lui (sac, gant, bâton, gourde, bonnet, sa veste) ; traces plus sombres que la neige ; neige qui file à l'horizontale dans les zones exposées et voile blanc pendant les rafales ; fissures du pont en trois niveaux (marche, course, à deux) ; frontale qui clignote quand il répond ; lumière chaude du refuge visible de loin au retour ; brouillard réglé sur la visibilité du palier. Le randonneur est rendu à moitié enseveli : peu visible au-delà de 5 m sauf sa frontale quand il répond.
+Orange saturé pour tout ce qui est à lui (sac, gant, bâton, gourde, bonnet, sa veste) ; traces plus sombres que la neige ; neige qui file à l'horizontale dans les zones exposées ; fissures du pont en trois niveaux (marche, course, à deux) ; frontale qui clignote quand il répond ; lumière chaude du refuge visible de loin au retour ; brouillard réglé sur la visibilité du palier. Le randonneur est rendu à moitié enseveli : peu visible au-delà de 5 m sauf sa frontale quand il répond.
+
+- **Chaque rafale est lisible sans son** : voile blanc sur l'écran, neige qui file à l'horizontale, et jauge de chaleur qui baisse visiblement plus vite pendant les 3 s de la rafale (hors abri). Le temps mort de la combe repose sur elles.
+- **Jalons du retour** (J1 à J8) : piquets fins à bande **jaune chaud** (la couleur de la lumière du refuge), **jamais orange**, tous du même aspect ; absents à l'aller, ils apparaissent au choix du thermos. Ils ne s'allument pas, ne clignotent pas et ne montrent aucune direction.
 
 ---
 
@@ -480,7 +505,7 @@ Repris **mot pour mot** du critère de lecture B1 v1.2 (`CONCEPT_B_WEB.md` §7.1
 - **Minute** : temps de jeu de la partie compté par la simulation (nombre de pas × `sim_pas`), écran d'accueil, pause, formulaire et page masquée exclus, au format `M:SS` (secondes arrondies au-dessous), y compris pour un arrêt volontaire.
 - **Étape** la plus loin atteinte, `n/6` : 1 au départ ; 2 au fanion F ; 3 au pont P ; 4 au bonnet L ou dans la combe ; 5 quand le randonneur est à 5 m ou moins ; 6 au choix du thermos.
 - **Graine** de la partie.
-- Pour la séance : le nombre de parties et le temps cumulé (somme des minutes).
+- Pour la séance : le nombre de parties et le temps cumulé : **somme des minutes affichées (M:SS)**, pour que la ligne se vérifie à la main.
 
 ### 11.3 Ce que le joueur répond (aucune réponse présélectionnée)
 
@@ -499,7 +524,7 @@ Elle n'apparaît qu'une fois les quatre réponses données, sous « Ligne à rec
 
 - `<k> partie(s)` s'écrit « 1 partie » ou « k parties » ; le temps cumulé au format `M:SS`.
 - Si la séance compte au moins deux parties, il s'y ajoute : ` · dernière : <issue> · <minute> · étape <n>/6 · <raison> · <Q1> / <Q2> / <Q3> · graine <g>`.
-- La phrase libre de chaque partie suit, entre guillemets : ` « <phrase de P1> »` puis ` « <phrase de la dernière> »` (seulement si elles ne sont pas vides).
+- La phrase libre de chaque partie suit, entre guillemets : ` « <phrase de P1> »` puis ` « <phrase de la dernière> »`. Avec une seule partie, la phrase n'apparaît que si elle n'est pas vide. **Dès que la séance compte deux parties, les deux emplacements sont toujours écrits**, P1 d'abord, avec `« »` si la phrase est vide (on sait ainsi de quelle partie vient chaque phrase). Les retours à la ligne d'une phrase deviennent des espaces.
 - Dans `b1_textes.csv`, les morceaux `form_ligne_derniere` et `form_ligne_phrase` sont rangés sans l'espace de tête (le lecteur CSV retire les espaces de bord) : le jeu les ajoute **après une espace**. Un test compare la ligne produite au format ci-dessus, caractère par caractère.
 - Exemple (celui du critère) : `B1 v1.2 · P1 : perdue · 4:31 · étape 6/6 · fini · oui / un peu / oui · graine 48213 · séance : 1 partie, 4:31`.
 - Boutons : « Copier la ligne » (presse-papiers, avec repli sur une zone de texte sélectionnée, comme `copyText` de `p2.js` : « Copié. Collez-la dans la conversation. » ou « Copie bloquée : la ligne est sélectionnée, faites Ctrl+C. ») et « Rejouer » (nouvelle graine, même séance).
@@ -520,20 +545,26 @@ Elle n'apparaît qu'une fois les quatre réponses données, sous « Ligne à rec
 
 Limites fixées par la Boss (`PLAN_B1.md` R4) : **trois profils, aucun autre** ; **pas de calibrage au-delà des seuils** ; le temps mort est un garde-fou de l'attente morte, pas une preuve de plaisir. Les automates lisent l'état de la simulation et rendent une entrée par pas, comme `src/sim/bot.js` ; ils connaissent la carte (comme le joueur qui voit le repère et le terrain), jamais la position du randonneur avant une réponse ou avant de le voir.
 
-### 12.1 Seuils (`b1_automates.csv`), sur les graines 1 à 20 puis 21 à 40
+**Les automates suivent les mêmes lignes que le modèle de contrôle** (validation T-045, K4) : ils vont **de lieu en lieu le long des tronçons** de `b1_troncons.csv` et visent le lieu suivant dès qu'ils sont à `capture_rayon` (2 m, `b1_automates.csv`) du lieu courant, sans couper les virages au-delà ; dans la combe, ils vont en ligne droite vers les points du §12.2 et du §12.3. Ainsi la distance parcourue par T-046 se compare à celle du modèle (§12.4).
+
+### 12.1 Seuils (`b1_automates.csv`), sur les graines 1 à 20 puis 21 à 40, et robustesse sur 1001 à 2000
 
 | Mesure | Prudent | Imprudent | Passif |
 |---|---|---|---|
 | Victoires sur 20 (chaque lot) | **au moins 18** | **au plus 2** | **au plus 2** |
 | Durée de chaque partie | 4:00 à 6:00 | au moins 3:00 | au moins 3:00 |
 | Temps mort (plus long intervalle sans événement, §7.1) | **au plus 20 s** | **au plus 20 s** | mesuré, sans seuil |
+| Temps mort du retour, hors rafales et paliers, du choix du thermos à la fin de partie (`temps_mort_retour_max`) | **au plus 20 s** | **au plus 20 s** | mesuré, sans seuil |
 | Parties où un plancher a servi | 0 | 0 | 0 |
+| Robustesse : victoires sur les graines 1001 à 2000 (`graine_robustesse_debut`, `_fin`) | au moins 930 (`robustesse_victoires_min`) | au plus 50 (`robustesse_victoires_max`) | au plus 50 |
 
-Le rapport de T-046 donne, pour chaque profil et chaque lot : victoires sur 20, durée minimale, moyenne et maximale, plus long temps mort (et hors rafales), causes des défaites, usages du plancher, et pour le prudent la répartition de ses cinq choix. Un écart est signalé, jamais masqué ; si le passif gagne plus de 10 %, la tâche revient au designer (fiche T-046), pas au réglage des seuils.
+La robustesse sur 1 000 graines vaut pour la version de base et pour chaque paire de correction du §12.5 : sans elle, une valeur pourrait passer sur 40 graines par chance.
+
+Le rapport de T-046 donne, pour chaque profil et chaque lot : victoires sur 20, durée minimale, moyenne et maximale, plus long temps mort, plus long temps mort hors rafales et paliers (sur toute la partie et au retour), causes des défaites, usages du plancher, **distance moyenne parcourue, à comparer à celle du modèle (§12.4)**, et pour le prudent la répartition de ses cinq choix. Il donne aussi la robustesse de la base sur 1001 à 2000 et les deux paires de correction du §12.5. Un écart est signalé, jamais masqué ; si le passif gagne plus de 10 %, la tâche revient au designer (fiche T-046), pas au réglage des seuils.
 
 ### 12.2 Prudent (profil de référence)
 
-- **Allure** : marche ; court sur un tronçon seulement si chaleur / son temps (en points par seconde) dépasse le taux d'échange de la course sur ce terrain (§8.6) ; jamais sur le pont ; jamais à deux.
+- **Allure** : règle « courir à l'abri ou quand son temps presse ; marcher dans le vent et sur le pont » (§8.6). Il court sur un tronçon dès que chaleur / son temps (en points par seconde) dépasse le taux d'échange de la course sur ce terrain (0,15 à l'abri au palier 1) ; jamais sur le pont ; jamais à deux. Dans le modèle, il court donc dans le vallon en début de partie et dans les parties abritées des rochers, jamais en terrain normal ni dans le vent.
 - **Indices** : suit la bonne trace (gant).
 - **Recherche** : avance de `appel_premier` (12 m) dans la direction du bonnet, appelle ; sans réponse, avance de `appel_pas` (10 m) et rappelle ; sur réponse, va droit sur lui.
 - **Cinq décisions (étape 1, étape 3, thermos, ravin au retour, fanion au retour)** : à chaque décision, il énumère toutes les combinaisons des décisions restantes (32 au plus) et prévoit, avec les coûts des CSV, sa chaleur et son temps à l'arrivée (chutes comptées selon leur probabilité ; recherche prévue de `plan_recherche`, 30 m et un appel ; distance du randonneur au bonnet prévue à `plan_vers_bonnet`, 38 m, tant qu'il n'est pas trouvé). Il **écarte** tout plan dont la prévision, si le prochain pont cède, laisse une réserve à 0 ou moins (`marge_chute_min`). Il choisit le plan qui maximise **la plus petite des deux marges** : chaleur à l'arrivée sur 100, son temps à l'arrivée sur son temps de départ ; à égalité, le plus court. Il joue donc selon son état, pas en choisissant toujours la sécurité (concept §3.4).
@@ -545,30 +576,50 @@ Le rapport de T-046 donne, pour chaque profil et chaque lot : victoires sur 20, 
 
 ### 12.4 Prévision du modèle de contrôle du designer
 
-Modèle simplifié (chemins droits entre les lieux, pas de 0,1 s, mêmes règles et mêmes valeurs que les CSV, générateur aléatoire différent de celui du jeu) écrit pour choisir les valeurs ; **il ne remplace pas la mesure de T-046**.
+Modèle simplifié (chemins droits entre les lieux, pas de 0,1 s, mêmes règles et mêmes valeurs que les CSV, générateur aléatoire différent de celui du jeu) écrit pour choisir les valeurs ; **il ne remplace pas la mesure de T-046**. Il est versé dans `docs/design/outils/b1/` : il lit ses valeurs et sa géométrie dans les CSV, n'écrit rien, et son `README.md` donne les commandes qui reproduisent ce tableau, le §7.2 et le §12.5 (validation T-045, K3).
 
-| Profil | Lot de 20 graines | Second lot de 20 | Deux lots de 1 000 graines | Durées (deux lots) | Temps mort | Plancher |
-|---|---|---|---|---|---|---|
-| Prudent | 19/20 | 20/20 | 99,1 % et 98,4 % | 4:18 au plus court, 4:55 en moyenne, 5:39 au plus long | 16,1 s (hors rafales 28,5 s) | 0 |
-| Imprudent | 0/20 | 0/20 | 0 % et 0 % | 3:28, 3:38, 3:50 ; meurt toujours de froid, sur la descente ou la crête du retour | 16,0 s | 0 |
-| Passif | 0/20 | 0/20 | 0,7 % et 0,9 % | 4:09, 5:42, 6:47 ; le trouve dans 82 % des parties, mais trop tard pour rentrer | — | 0 |
+Commandes : `python3 docs/design/outils/b1/b1.py automates --graines 1-20` (puis `21-40` et `1001-2000`). Durées : la plus courte, la moyenne et la plus longue. Temps mort : tous événements ; puis hors rafales et paliers, sur toute la partie et au retour.
 
-Défaites du prudent (moins de 2 %) : 6 à 10 sur 1 000 par le froid, 3 à 6 par le temps, **toutes après une chute au pont** (25 défaites sur 2 000 parties).
+| Profil | Graines 1-20 | Graines 21-40 | Graines 1001-2000 | Durées (1001-2000) | Temps mort (les trois lots) | Distance moyenne (1001-2000) | Plancher |
+|---|---|---|---|---|---|---|---|
+| Prudent | 20/20 | 20/20 | 1000/1000 | 4:09, 4:43, 5:27 (lots de 20 : 4:16 à 5:26) | 16,0 s ; hors rafales 18,9 s ; **au retour 18,9 s** | 471 m (dont 9 % en courant, à l'abri seulement) | 0 |
+| Imprudent | 0/20 | 0/20 | 0/1000 | 3:26, 3:36, 3:47 ; meurt toujours de froid, sur la crête du retour, la descente ou au fanion | 16,0 s ; hors rafales 18,6 s ; **au retour 18,6 s** | 393 m (dont 53 % en courant) | 0 |
+| Passif | 0/20 | 1/20 | 22/1000 | 4:08, 5:39, 6:47 ; le trouve dans 81 % des parties, mais trop tard pour rentrer | 16,1 s ; au retour 18,6 s (balayage de la combe sans seuil) | 626 m | 0 |
 
-### 12.5 Sensibilité (à savoir avant T-046)
+Choix du prudent sur 1001-2000 : étape 1, crête 667 et vallon 333 ; étape 3, pont 616 et rochers 384 ; thermos, pour lui 159 et pour vous 841 ; au bonnet, pont 772 et rochers 228 ; au fanion, crête 635 et vallon 365. Il court dans 717 parties sur 1 000 (à l'abri seulement, §8.6). Il ne perd aucune partie sur ces graines.
 
-Toutes valeurs égales par ailleurs, dans le modèle :
+**Écart avec la v1.0** : le modèle v1.0 visait chaque lieu exactement et ne gagnait qu'en atteignant la porte du refuge. Le modèle versé applique la règle des automates (K4 : `capture_rayon` de 2 m) et le rayon d'arrivée de la spécification (`refuge_rayon_arrivee`, 6 m). Les trajets raccourcissent d'environ 20 m chez le prudent : il gagne 1000/1000 au lieu de 99 %, le passif gagne 2 % au lieu de 1 %, et la partie la plus courte du prudent passe de 4:18 à 4:09. Avec les deux rayons ramenés à zéro, le modèle versé redonne exactement les chiffres v1.0 (991, 0 et 7 victoires sur 1 000 ; durées identiques). Les repères de temps du §1, de l'« En bref » et du §6.7, et les fréquences de choix du §8, restent ceux de la v1.0 : l'écart est de quelques secondes et de quelques points.
 
-| Variation | Prudent | Imprudent | Passif |
-|---|---|---|---|
-| Pertes de chaleur − 5 % et son temps + 5 % | 100 % | 1,8 % | 2,4 % |
-| Pertes de chaleur + 5 % et son temps − 5 % | 93,4 % | 0 % | 0,3 % |
-| Pertes − 10 % et temps + 10 % | 100 % | **14,8 %** | 7,3 % |
-| Pertes + 10 % et temps − 10 % | **70,7 %** | 0 % | 0 % |
-| Correction « difficulté » du §7.5 telle quelle (pertes − 25 %, temps + 25 %) | 100 % | **70 %** | **38 %** |
-| Correction « tension » du §7.5 telle quelle (pertes + 25 %, temps − 25 %) | **10,5 %** | 0 % | 0 % |
+**Marge du prudent sur sa durée minimale** : 9 s (4:09 pour un seuil de 4:00). Si la simulation de T-046 coupe davantage les trajets (couloirs de 10 m), c'est le premier seuil à surveiller.
 
-Les seuils tiennent donc à **± 5 %**, pas à ± 10 %. Conséquences : (1) si la simulation de T-046 s'écarte du modèle de plus de 5 % environ, un seuil peut tomber ; la tâche revient alors au designer, qui ajuste d'abord `randonneur_temps_min`/`_max` (prudent), puis `mult_course` (imprudent), puis `randonneur_visible` (passif) ; (2) les corrections « difficulté » et « tension » du §7.5 du critère seront limitées à environ ± 5 % par la règle « la valeur la plus proche qui respecte les seuils » (§18, point 1).
+### 12.5 Procédure de correction du §7.5 et recalage (à savoir avant T-046)
+
+Texte qui fait foi : `production/validations/T-045.md`, section « Procédure de correction du §7.5 », reporté ici. Application de la clause C10 c du critère, fixée avant l'essai. **Ce n'est pas une v1.3** : les cibles, les seuils, la table de lecture et la formule « la valeur la plus proche qui les respecte » ne changent pas ; avec deux valeurs, cette formule demande un ordre, fixé ici. `CONCEPT_B_WEB.md` n'est pas modifié.
+
+- **Leviers** : `randonneur_temps_mult` (T) et `chaleur_perte_mult` (C), dans `b1_regles.csv`. **Cibles** : difficulté T = 1,25 et C = 0,75 ; tension T = 0,75 et C = 1,25. Aucune autre valeur ne bouge.
+- **« La paire tient »** si, dans la simulation de T-046, deux conditions sont remplies :
+  - les trois automates respectent tous les seuils de `b1_automates.csv` (victoires, durées, temps mort, temps mort du retour hors rafales, plancher 0) sur les graines 1 à 20 et 21 à 40 ;
+  - le contrôle de robustesse passe sur les graines 1001 à 2000 (`graine_robustesse_debut`, `graine_robustesse_fin`) : au moins 930 victoires sur 1 000 pour le prudent (`robustesse_victoires_min`), au plus 50 pour l'imprudent comme pour le passif (`robustesse_victoires_max`).
+1. Essayer la paire cible. Si elle tient, elle est retenue.
+2. Sinon, **ramener C vers 1,00 par pas de 0,01** (`correction_pas`), en gardant T à sa cible. La première paire qui tient est retenue.
+3. Si C atteint 1,00 sans que la paire tienne, **ramener ensuite T vers 1,00** par pas de 0,01, avec C = 1,00. La première paire qui tient est retenue.
+4. La version de base (T = C = 1,00) doit elle-même tenir, robustesse comprise : c'est ce qui garantit que la procédure aboutit. Sinon, c'est un écart de T-046, renvoyé au designer (fiche T-046).
+
+**Pourquoi la chaleur cède d'abord** : les deux profils perdants meurent de froid. Le levier chaleur décide donc seul s'ils survivent ; le levier temps ne sauve aucun des deux, et il tient + 25 % sans faire tomber de seuil. Céder d'abord sur la chaleur garde la plus grande part de la correction, et la moitié « temps » est celle dont un débutant a besoin.
+
+**Paires obtenues par le modèle versé** (`python3 docs/design/outils/b1/b1.py correction`, procédure complète) :
+
+| | Paire retenue | Trace de la procédure |
+|---|---|---|
+| Base | T 1,00 / C 1,00 : **tient** | robustesse 1000 / 0 / 22 sur 1 000 (prudent / imprudent / passif) |
+| Difficulté | **T 1,25 / C 0,97** | cible T 1,25 / C 0,75 : l'imprudent gagne 14 parties sur 20 ; de C 0,76 à C 0,91, l'imprudent gagne encore 4 à 14 parties sur 20 ; de C 0,92 à C 0,96, la robustesse tombe (l'imprudent gagne 128 à 51 parties sur 1 000) ; C 0,97 tient (robustesse 1000 / 24 / 28) |
+| Tension | **T 0,76 / C 1,00** | cible T 0,75 / C 1,25 : le prudent ne gagne que 2 parties sur 20 ; de C 1,24 à C 1,00 avec T 0,75, il en gagne 0 à 17 sur 20 ; T 0,76 / C 1,00 tient (robustesse 953 / 0 / 22) |
+
+Valeurs attendues de la validation (calculées avec le modèle v1.0, sans les rayons de capture et d'arrivée) : difficulté environ T 1,25 / C 0,94, tension environ T 0,94 / C 1,00. Le modèle versé applique ces deux rayons (§12.4) : le prudent y a plus de marge, d'où une correction « tension » beaucoup plus forte (T 0,76 au lieu de 0,94) et une correction « difficulté » un peu plus faible sur la chaleur (C 0,97 au lieu de 0,94). La correction « tension » garde donc presque tout son − 25 % de temps ; aucune ne réduit les pertes de chaleur de plus de 3 %.
+
+**Ensuite** : T-046 calcule les deux paires dans sa simulation, avec la même procédure, et les écrit dans sa remise avec la robustesse de la base ; la Boss les consigne dans la validation de T-046, **avant l'essai**. La version jouée à l'essai garde T = C = 1,00. Un écart de plus de 0,05 entre une paire de T-046 et la paire du modèle versé ci-dessus est signalé ; c'est une information, pas un refus en soi.
+
+**Recalage si T-046 fait tomber un seuil de la version de base** : la tâche revient au designer (fiche T-046), qui ajuste d'abord `randonneur_temps_min` et `randonneur_temps_max` (prudent), puis `mult_course` (imprudent), puis `randonneur_visible` (passif). Toute valeur changée apparaît, avant et après, dans la remise.
 
 ---
 
@@ -581,7 +632,7 @@ Les seuils tiennent donc à **± 5 %**, pas à ± 10 %. Conséquences : (1) si l
 | 3 | Page fermée pendant une partie | Partie en cours gardée dans le stockage local ; formulaire affiché à la réouverture, issue `arrêtée` (§11.5) |
 | 4 | Stockage local bloqué ou vide | Aucun plantage (`try/catch`) ; pas de reprise ; la Coordination applique le cas « formulaire absent » du §7.3 du critère |
 | 5 | Page fermée après la fin de partie mais avant les réponses | Le formulaire est rouvert avec l'issue réelle (`gagnée` ou `perdue`), pas `arrêtée` (§18, point 5) |
-| 6 | Appel hors de portée | 2 de chaleur perdus ; « Pas de réponse : il est plus loin. » pendant 3 s ; aucune impasse |
+| 6 | Appel hors de portée | 2 de chaleur perdus ; « Pas de réponse : il est trop loin. » pendant 3 s ; aucune impasse |
 | 7 | Appels en rafale | Chacun coûte 2 et immobilise 1,5 s ; avant 3:00 la chaleur ne descend pas sous le plancher |
 | 8 | Courir en rond sur une brèche (jeu aberrant) | Plancher jusqu'à 3:00, journalisé ; défaite possible ensuite |
 | 9 | Fausse trace | Cul-de-sac au rocher, invite, retour à la fourche ; la décision K compte à chaque arrivée |
@@ -599,9 +650,9 @@ Les seuils tiennent donc à **± 5 %**, pas à ± 10 %. Conséquences : (1) si l
 
 ## 14. Télémétrie à collecter (journal de la simulation)
 
-- **Événements** (`sim.subscribe`, journal déterministe) : `etape` (n), `decision` (id, choix), `indice` (id), `danger` (sous-type, tronçon), `appel` (répondu ou non ; seul `reponse` compte pour le temps mort), `decouverte` (`vu`, `degage`), `thermos` (`lui`/`vous`), `chute` (seul/duo), `meteo` (`palier`, `rafale`), `lumiere`, `plancher`, `fin` (issue, cause).
+- **Événements** (`sim.subscribe`, journal déterministe) : `etape` (n), `decision` (id, choix), `indice` (id), `danger` (sous-type, tronçon), `appel` (répondu ou non ; seul `reponse` compte pour le temps mort), `decouverte` (`vu`, `degage`), `thermos` (`lui`/`vous`), `chute` (seul/duo), `meteo` (`palier`, `rafale`), `lumiere`, `repere` (J1 à J8, retour seulement), `plancher`, `fin` (issue, cause).
 - **Échantillons** chaque seconde : t, x, y, exposition, chaleur, son temps, palier, étape.
-- **Résumé de partie** : graine, issue, cause, minute, étape, les cinq choix, chutes, appels (dont sans réponse), chaleur et son temps à la fin, plus long temps mort (et hors rafales), usage du plancher.
+- **Résumé de partie** : graine, issue, cause, minute, étape, les cinq choix, chutes, appels (dont sans réponse), chaleur et son temps à la fin, plus long temps mort, plus long temps mort hors rafales et paliers (sur toute la partie et du choix du thermos à la fin), usage du plancher, distance parcourue (et en courant).
 - Rien n'est envoyé : la télémétrie sert aux tests et aux automates (`window.__b1` avec `?test=1`, comme `window.__estran`).
 
 ---
@@ -625,7 +676,7 @@ Retrait du code actif d'ESTRAN après relevé du hash `a235d493b92ff8a82790ab11e
 | `game/src/sim/bot.js` | T-046 | Réécrire : trois profils, aucun autre |
 | `game/src/sim/tide.js`, `threat.js`, `island.js`, `reach.js`, `walk.js` | T-046 | Retirer (ESTRAN) |
 | `game/tests/unit/b1-*.test.js` | T-046 | Créer : déterminisme, victoire et défaites, plancher, aucune fin avant 3:00, cas limites 6 à 18, textes sans « attendez », pureté de `src/sim/` |
-| `game/tests/b1/automates.test.js` | T-046 | Créer : seuils du §12.1 sur les graines 1-20 et 21-40, rapport chiffré |
+| `game/tests/b1/automates.test.js` | T-046 | Créer : seuils du §12.1 sur les graines 1-20 et 21-40 (temps mort du retour compris), robustesse de la base sur 1001-2000, distance moyenne par profil comparée au modèle, les deux paires de correction du §12.5 (procédure complète), rapport chiffré |
 | `game/src/ui/guidance.js` | T-047 | Réécrire : guidage pur du §10.2 |
 | `game/src/ui/hud-model.js`, `hud.js` | T-047 | Réécrire : HUD du §10.1 |
 | `game/src/ui/input.js` | T-047 | Toucher : E, Espace, 1 et 2, X, O et N ; retirer F, C, R |
@@ -678,7 +729,7 @@ Retrait du code actif d'ESTRAN après relevé du hash `a235d493b92ff8a82790ab11e
 |---|---|
 | Au moins 3:00 de partie pour les trois automates sur toutes les graines, par les distances | §6.7 (victoire au plus tôt 3:44) ; plancher §3.3 ; seuils §12.1 ; modèle : 3:28 au plus court |
 | Temps mort ≤ 20 s chez prudent et imprudent | §7 ; seuil §12.1 ; modèle 16,1 s |
-| Aucune impasse ; retour visible quand l'appel reste sans réponse ; randonneur trouvable tant que la partie n'est pas perdue | §6.4 ; texte « Pas de réponse : il est plus loin. » |
+| Aucune impasse ; retour visible quand l'appel reste sans réponse ; randonneur trouvable tant que la partie n'est pas perdue | §6.4 ; texte « Pas de réponse : il est trop loin. » |
 | Pont conforme au point 6 (risque visible, probabilités en CSV, coût attendu calculé, chute jamais mortelle, prudent ≥ 90 % chutes comprises, graine au hasard affichée) | §6.3, §8.2, §8.5, §2.3, §12 |
 | Simulation en pause quand la page est masquée | §11.1, cas limite 1 |
 | Formulaire sans présélection, graine, stockage local rouvert, pas une sauvegarde | §11.3 à §11.5 |
@@ -690,18 +741,21 @@ Retrait du code actif d'ESTRAN après relevé du hash `a235d493b92ff8a82790ab11e
 
 ## 18. Points à trancher
 
-1. **Retour long et corrections du §7.5 limitées.** Le retour dure près de 3 minutes au pas du randonneur (§1) : c'est le prix de « aucune fin avant 3:00 » et d'une défaite de l'imprudent après 3:00. Risque : l'ennui sur le retour, qui compte comme ÉCHOUÉ. Parades déjà en place : trois décisions, pont, lumière, cinq zones de vent, rafales, compteur qui accélère dans le vent. Autre conséquence : les seuils des automates ne tiennent qu'à ± 5 % (§12.5), donc les corrections « difficulté » et « tension » du critère seront d'environ ± 5 % au lieu de ± 25 %. Le critère le prévoit déjà (« la valeur la plus proche qui respecte les seuils ») ; la Boss doit le savoir avant l'essai. Un retour plus court demanderait de refaire l'équilibrage, en acceptant une défaite de l'imprudent plus proche de 3:00.
-2. **Rafales et temps mort.** Au palier 3, ce sont les rafales qui tiennent la règle des 20 s ; le terrain seul laisse jusqu'à 25 s au retour (28,5 s mesurés). Le critère compte un changement de météo ; je le signale pour que la revue juge.
-3. **Thermos sur les touches 1 et 2.** Une sixième entrée, affichée seulement à ce moment, au lieu de cinq commandes strictes. Alternative : E pour lui et Espace pour vous (moins lisible).
-4. **Plancher avant 3:00.** C'est une règle et non une distance ; aucun automate ne la touche, elle n'existe que pour les jeux aberrants. Alternative : baisser toutes les pertes, ce qui rend l'imprudent gagnant.
-5. **Page fermée après la fin mais avant les réponses** : je propose de garder l'issue réelle (`gagnée` ou `perdue`) plutôt que `arrêtée`. À confirmer, car le §7.1 du critère parle de « la partie en cours ».
-6. **Définition de `fini` affichée sous les raisons** : c'est le texte du §7.1 ; il aide à bien classer, mais il ajoute une ligne au formulaire. À confirmer (sinon, la ligne `form_raison_fini` n'est pas affichée).
-7. **Zone jouable plus petite que l'ordre de grandeur du concept** (environ 120 m sur 240 m au lieu de 400 m sur 400 m) : imposé par la règle des 20 s ; le rendu peut montrer un horizon plus large.
-8. **Courir est presque toujours un mauvais échange** (le prudent ne court pratiquement jamais) : voulu, c'est l'erreur de l'imprudent ; mais la commande sert peu à un joueur attentif.
-9. **Le modèle de contrôle** (script Python hors dépôt, dans l'espace de travail de l'agent) peut être versé dans `docs/design/outils/` si la revue veut refaire les calculs ; sinon les tableaux du §8 suffisent à les vérifier à la main.
+Les neuf points sont **tranchés par la Boss** dans `production/validations/T-045.md` (« Décisions sur les 9 points du §18 »).
+
+1. **Retour long ; corrections du §7.5.** Tranché : `production/validations/T-045.md`. Durée du retour acceptée (ne pas le raccourcir) ; densité exigée et faite : au plus 28 m entre deux événements de terrain au retour, grâce aux jalons (§6.6, §7.2) ; procédure de correction levier par levier, la chaleur cédant d'abord (§12.5). Les risques acceptés avant l'essai (première partie probablement perdue, ennui au retour, écart entre modèle et simulation) sont écrits dans la section « Risques connus » de cette validation.
+2. **Rafales et temps mort.** Tranché : `production/validations/T-045.md`. Une rafale compte comme changement de météo et suffit dans la combe ; au retour, le terrain seul tient la règle (§7.2) et chaque rafale est lisible sans son (§10.3).
+3. **Thermos sur les touches 1 et 2.** Tranché : `production/validations/T-045.md`. Accepté : choix contextuel affiché à ce moment seulement, lu par `KeyboardEvent.code`.
+4. **Plancher avant 3:00.** Tranché : `production/validations/T-045.md`. Accepté comme filet contre les jeux aberrants ; aucun automate ne doit le toucher (seuil 0, journalisé).
+5. **Page fermée après la fin mais avant les réponses.** Tranché : `production/validations/T-045.md`. On garde l'issue réelle (`gagnée` ou `perdue`) et la minute de fin (§13, cas 5) ; application du critère, pas une v1.3.
+6. **Définition de `fini` affichée sous les raisons.** Tranché : `production/validations/T-045.md`. Acceptée et obligatoire : c'est le texte gelé du §7.1 (§11.3).
+7. **Zone jouable de 120 m sur 240 m.** Tranché : `production/validations/T-045.md`. Acceptée : la densité prime sur la surface ; l'horizon peut être plus large au rendu, sans espace marchable en plus.
+8. **Course.** Tranché : `production/validations/T-045.md`. Accepté sur le fond, avec la vraie règle : courir à l'abri ou quand son temps presse ; marcher dans le vent et sur le pont. Le prudent du modèle court à l'abri, dans le vallon en début de partie (§8.6, §12.2).
+9. **Modèle de contrôle.** Tranché : `production/validations/T-045.md`. Exigé avant T-046 et fait : versé dans `docs/design/outils/b1/` avec son `README.md`, il lit les CSV, n'écrit rien et reproduit §7.2, §12.4 et §12.5.
 
 ---
 
 ## Journal
 
 - **v1.0 du 2026-11-30** (T-045, `game-designer`) : première version : mission, terrain, compteurs, météo, étapes, textes, HUD, formulaire, automates, cas limites, fichiers ; valeurs choisies avec un modèle de contrôle (2 000 parties par profil plus deux lots de 20 graines, sensibilité à ± 5 %, ± 10 % et ± 25 %).
+- **v1.1 du 2026-12-01** (validation de la Boss T-045, corrections K1 à K7) : K1, huit jalons du retour (J1 à J8, `b1_lieux.csv`, tronçons coupés dans `b1_troncons.csv`), au plus 28 m entre deux événements de terrain sur chaque itinéraire complet du retour, nouveau seuil `temps_mort_retour_max` (§2.1, §2.2, §6.6, §7.1, §7.2, §10.3, §12.1, §14) ; K2, procédure de correction du §7.5 et paires du modèle versé, robustesse sur les graines 1001 à 2000 (§12.1, §12.5, §15, §18) ; K3, modèle de contrôle versé dans `docs/design/outils/b1/`, lecteur des CSV, qui font seuls foi (§12.4) ; K4, automates de lieu en lieu avec `capture_rayon` et distance parcourue au rapport (§12) ; K5, issues et « partie(s) » gelées dans `b1_textes.csv`, phrase libre, « Pas de réponse : il est trop loin. », temps cumulé, places de la descente, règle de la course, rafales lisibles (§2.2, §6.4, §8.6, §9.3, §10.3, §11.2, §11.4, §12.2, §13, §17.2) ; K6, décisions de la Boss reportées au §18. Aucune valeur de `b1_regles.csv`, `b1_expositions.csv` ou `b1_meteo.csv` ni aucun texte gelé n'a changé.

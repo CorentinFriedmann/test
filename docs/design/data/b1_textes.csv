@@ -18,7 +18,7 @@ action_thermos,action,2,rang,dégagé ; thermos non choisi ; à 4 m de lui ou mo
 action_thermos_loin,action,3,rang,dégagé ; thermos non choisi ; à plus de 4 m de lui,"Revenez près de lui : le thermos, puis le retour.",il ne vous suit pas tant que le thermos n est pas choisi
 action_degager,action,4,rang,"à 2,5 m de lui ou moins ; pas encore dégagé",E : dégagez-le.,
 action_reponse,action,5,rang,réponse à l appel active (4 s),Il a répondu ! Allez vers sa lumière.,
-action_pas_de_reponse,action,6,rang,appel sans réponse (3 s),Pas de réponse : il est plus loin.,retour visible exigé par la validation T-044
+action_pas_de_reponse,action,6,rang,appel sans réponse (3 s),Pas de réponse : il est trop loin.,retour visible exigé par la validation T-044 ; neutre sur la direction (K5 c)
 action_combe,action,7,rang,étape 4 ; pas encore trouvé,"Son bonnet montre où il est allé. Avancez dans cette direction, puis appelez-le (Espace).",
 action_couloir,action,8,rang,pont effondré ; à 8 m de P ou de Q ou moins,"Le pont s'est effondré : passez par le fond du ravin, ou par les rochers.",
 action_pont,action,9,rang,aller ; à 8 m de P ou moins ; pont intact,"Le pont de neige est fissuré : traversez en marchant, ou contournez par les rochers.",
@@ -74,8 +74,13 @@ form_attente,formulaire,,rang,moins de quatre réponses,La ligne à recopier app
 form_ligne_titre,formulaire,,rang,quatre réponses données,Ligne à recopier :,
 form_ligne_p1,formulaire,,rang,quatre réponses données,"B1 v1.2 · P1 : {issue} · {minute} · étape {etape}/6 · {raison} · {q1} / {q2} / {q3} · graine {graine} · séance : {parties}, {temps_cumule}",GELÉ (format du §7.1) ; {parties} = 1 partie ou k parties
 form_ligne_derniere,formulaire,,rang,au moins deux parties dans la séance,· dernière : {issue} · {minute} · étape {etape}/6 · {raison} · {q1} / {q2} / {q3} · graine {graine},GELÉ ; ajouté à la suite après une espace (le lecteur CSV retire les espaces de bord)
-form_ligne_phrase,formulaire,,rang,phrase libre non vide,« {phrase} »,phrase de P1 puis de la dernière partie ; ajoutée après une espace ; entre guillemets
+form_ligne_phrase,formulaire,,rang,phrase libre non vide,« {phrase} »,"ajoutée après une espace ; entre guillemets ; une seule partie : seulement si la phrase n'est pas vide ; dès deux parties : toujours P1 puis la dernière, « » si vide ; retours à la ligne remplacés par des espaces (K5 b)"
 form_copier,formulaire,,rang,ligne affichée,Copier la ligne,
 form_copie_ok,formulaire,,rang,copie réussie,Copié. Collez-la dans la conversation.,
 form_copie_bloquee,formulaire,,rang,copie bloquée,"Copie bloquée : la ligne est sélectionnée, faites Ctrl+C.",
 form_rejouer,formulaire,,rang,ligne affichée,Rejouer,nouvelle graine ; même séance
+form_issue_gagnee,formulaire,,rang,issue remplie par le jeu,gagnée,GELÉ (§7.1) (K5 a)
+form_issue_perdue,formulaire,,rang,issue remplie par le jeu,perdue,GELÉ (§7.1) (K5 a)
+form_issue_arretee,formulaire,,rang,issue remplie par le jeu,arrêtée,GELÉ (§7.1) (K5 a)
+form_partie,formulaire,,rang,séance d une partie,partie,GELÉ (format de la ligne : 1 partie) (K5 a)
+form_parties,formulaire,,rang,séance de plusieurs parties,parties,GELÉ (format de la ligne : k parties) (K5 a)

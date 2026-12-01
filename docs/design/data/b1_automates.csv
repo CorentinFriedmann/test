@@ -23,3 +23,12 @@ passif,balayage_ligne_2,24,m,
 passif,balayage_ligne_3,36,m,
 passif,balayage_ligne_4,48,m,
 passif,balayage_demi_largeur,50,m,chaque ligne va de x(L) - 50 à x(L) + 50 ; puis le balayage repart en sens inverse
+tous,capture_rayon,2,m,les automates vont de lieu en lieu le long des tronçons et visent le lieu suivant dès qu'ils sont à cette distance du lieu courant ; dans la combe ligne droite vers les points du §12.2 et du §12.3 (K4)
+prudent,temps_mort_retour_max,20,s,plus long intervalle sans événement de terrain (rafales et paliers exclus) du choix du thermos à la fin de partie (K1)
+imprudent,temps_mort_retour_max,20,s,idem (K1)
+tous,graine_robustesse_debut,1001,int,contrôle de robustesse des paires de correction du §7.5 et de la version de base : graines 1001 à 2000 (K2)
+tous,graine_robustesse_fin,2000,int,
+tous,correction_pas,0.01,ratio,"pas de la procédure de correction du §7.5 (B1_SPEC §12.5) : chaleur_perte_mult vers 1,00 d abord puis randonneur_temps_mult (K2)"
+prudent,robustesse_victoires_min,930,count,victoires sur les 1000 graines de robustesse (K2)
+imprudent,robustesse_victoires_max,50,count,victoires sur les 1000 graines de robustesse (K2)
+passif,robustesse_victoires_max,50,count,victoires sur les 1000 graines de robustesse (K2)
