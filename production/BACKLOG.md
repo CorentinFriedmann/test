@@ -55,7 +55,7 @@
 | T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | VALIDÉ AVEC RÉSERVES |
 | T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | VALIDÉ AVEC RÉSERVES |
 | T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | VALIDÉ AVEC RÉSERVES |
-| T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | EN COURS |
+| T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | EN REVUE BOSS |
 
 ---
 
@@ -619,7 +619,7 @@
 - **Contexte / références** : Réutilise le socle de `docs/tech/ARCHITECTURE.md` (simulation pure à 30 Hz, données CSV, tests node). Si les automates ne sont pas discriminants (le profil passif gagne plus de 10 %), la tâche est renvoyée à `game-designer` plutôt que de recaler les seuils. Mode économe.
 
 ### T-047 : Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique
-- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-046 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN COURS
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-046 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN REVUE BOSS
 - **Livrables** :
   - `game/src/render/`
   - `game/src/ui/`

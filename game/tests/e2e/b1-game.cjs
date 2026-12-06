@@ -8,6 +8,9 @@
 //   frozen format, copy, "Rejouer" (same session, two games); imprudent bot to the defeat: the same form.
 // - Voluntary stop (X, N, X, O) and the exact minute; pause on hidden page (case 1) and released mouse (case 2); keyboard
 //   focus after a click; blocked storage (case 4); page closed during a game (case 3) and after the end (case 5).
+// - Pointer lock refused (T-047 review, B1): granted, refused twice, then granted again on the next click; refused from the
+//   start: free look by dragging, help line regard_libre, every click on the view asks again.
+// - R2: no HUD box overlaps another from 700 to 1920 px wide (10 window sizes, longest texts).
 // - No shader compiled during play (program count stable from the start to the end of two games).
 // - Captures 1280x720 of the accueil, the game and the form in captures/.tmp/ (copied by hand to captures/ for the report).
 // Usage: node tests/e2e/b1-game.cjs (after npm run build).
@@ -305,6 +308,130 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       check(`Case 2: mouse released (${lock.mode === 'lock' ? 'pointer lock lost' : 'window blur, free look'}) -> pause screen`, (await screen(page)) === 'pause');
       check('Pause and focus scenarios: no console error or warning', problems(w).length === 0, problems(w).join(' | '));
       await page.close();
+    }
+
+    // ---- 6b. Pointer lock refused (T-047 review, B1): never left in free look for good, help line in free look ----
+    {
+      // Simulated lock (the script of the review, §2.2): granted, refused twice (Chromium cool-down after Escape), then granted.
+      const ctx = await browser.newContext({ viewport: VIEW });
+      await ctx.addInitScript(() => {
+        let el = null;
+        window.__lockCalls = 0;
+        Object.defineProperty(window.Document.prototype, 'pointerLockElement', { configurable: true, get() { return el; } });
+        window.Element.prototype.requestPointerLock = function () {
+          window.__lockCalls++;
+          const c = window.__lockCalls;
+          if (c === 2 || c === 3) { setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')), 0); return Promise.reject(new DOMException('cooldown', 'SecurityError')); }
+          el = this; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve();
+        };
+        window.Document.prototype.exitPointerLock = function () { if (el) { el = null; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); } };
+      });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      const lockState = () => page.evaluate(() => ({ ...window.__b1.lock(), calls: window.__lockCalls, screen: window.__b1.screen(), hint: getComputedStyle(document.getElementById('free-look')).display !== 'none', yaw: window.__b1.state().camera.yaw }));
+      // A mouse movement of the test (the pointer events of a simulated lock carry no movement): 120 px to the right.
+      const nudge = () => page.evaluate(() => { document.dispatchEvent(new MouseEvent('mousemove', { movementX: 120, movementY: 0 })); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+      await page.click('#start');
+      await page.waitForTimeout(100);
+      let L = await lockState();
+      check('B1: click on the start screen, lock granted (lock mode, no help line)', L.mode === 'lock' && L.calls === 1 && !L.hint && L.screen === 'jeu', JSON.stringify(L));
+      await page.evaluate(() => document.exitPointerLock()); // Escape
+      await page.waitForTimeout(100);
+      check('B1: Escape (lock lost) -> pause screen', (await screen(page)) === 'pause');
+      await page.mouse.dblclick(200, 300); // quick double click to resume (outside the panel): both requests refused by the cool-down
+      await page.waitForTimeout(150);
+      L = await lockState();
+      check('B1: two refusals -> the game runs in free look and shows the help line', L.mode === 'free' && L.calls === 3 && L.hint && L.screen === 'jeu', JSON.stringify(L));
+      check('B1: help line of the free look, word for word (b1_textes.csv regard_libre)', (await text(page, '#free-look')) === T.regard_libre && (await shown(page, '#free-look')), await text(page, '#free-look'));
+      const y0 = L.yaw;
+      await nudge();
+      check('B1: in free look, a mouse movement without a button does not turn the camera', (await lockState()).yaw === y0);
+      await page.mouse.click(640, 360); // the next click on the view asks again
+      await page.waitForTimeout(100);
+      L = await lockState();
+      check('B1: a click after the refusals asks for the lock again and gets it (lock mode, help line hidden)', L.mode === 'lock' && L.calls === 4 && !L.hint && L.screen === 'jeu', JSON.stringify(L));
+      await nudge();
+      const y1 = (await lockState()).yaw;
+      check('B1: after that click, the mouse turns the camera again', Math.abs(y1 - (y0 - 120 * 0.0022)) < 1e-6, `${y0.toFixed(4)} -> ${y1.toFixed(4)}`);
+      await page.evaluate(() => document.exitPointerLock());
+      await page.waitForTimeout(100);
+      check('B1: lock lost again -> pause, help line hidden behind the pause', (await screen(page)) === 'pause' && !(await lockState()).hint);
+      check('B1 scenario: no console error or warning, no page error', problems(w).length === 0, problems(w).join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 6c. Lock refused from the start (strict frame): free look, help line, each click on the view asks again; R2 ----
+    {
+      const ctx = await browser.newContext({ viewport: VIEW });
+      await ctx.addInitScript(() => {
+        window.__lockCalls = 0;
+        window.Element.prototype.requestPointerLock = function () {
+          window.__lockCalls++;
+          setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')), 0);
+          return Promise.reject(new DOMException('sandboxed', 'SecurityError'));
+        };
+      });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await page.click('#start');
+      await page.waitForTimeout(100);
+      const st = () => page.evaluate(() => ({ ...window.__b1.lock(), calls: window.__lockCalls, yaw: window.__b1.state().camera.yaw }));
+      let L = await st();
+      check('Lock refused from the start: free look and help line', L.mode === 'free' && L.calls === 1 && (await shown(page, '#free-look')), JSON.stringify(L));
+      await page.mouse.move(640, 360);
+      await page.mouse.down();
+      await page.evaluate(() => { document.dispatchEvent(new MouseEvent('mousemove', { movementX: 100, movementY: 0 })); });
+      await page.mouse.up();
+      await raf2(page);
+      const L2 = await st();
+      check('Lock refused from the start: each click on the view asks again; drag turns the camera', L2.calls === 2 && L2.mode === 'free' && Math.abs(L2.yaw - (L.yaw - 100 * 0.005)) < 1e-6, JSON.stringify(L2));
+      await page.keyboard.press('Escape');
+      check('Lock refused: Escape pauses, the help line is not shown on the pause', (await screen(page)) === 'pause' && !(await shown(page, '#free-look')));
+      await page.click('#resume');
+      await page.waitForTimeout(100);
+      check('Lock refused: the click that resumes asks again, help line back', (await st()).calls === 3 && (await shown(page, '#free-look')));
+
+      // R2: no HUD box overlaps another from 700 to 1920 px wide. Worst case of the texts: the help line of the free look, the
+      // longest action line and the two longest invites of b1_textes.csv (the game is frozen so that the HUD keeps them).
+      await page.evaluate(() => window.__b1.setManual(true));
+      const longest = (pre) => Object.entries(T).filter(([k]) => k.startsWith(pre)).map(([, v]) => v).sort((a, b) => b.length - a.length);
+      await page.evaluate(({ action, inv }) => {
+        document.getElementById('action').textContent = action;
+        const box = document.getElementById('invites');
+        for (const t of inv) { const d = document.createElement('div'); d.className = 'gl invite'; d.textContent = t; box.append(d); }
+      }, { action: longest('action_')[0], inv: longest('invite_').slice(0, 2) });
+      const sizes = [[700, 600], [800, 600], [1024, 768], [1060, 700], [1119, 700], [1120, 700], [1280, 720], [1366, 768], [1600, 900], [1920, 1080]];
+      const bad = [];
+      for (const [wd, ht] of sizes) {
+        await page.setViewportSize({ width: wd, height: ht });
+        await raf2(page);
+        const boxes = await page.evaluate(() => {
+          const sel = ['#objective', '#counter', '#free-look', '#stop-hint', '#heat', '#action', '#invites .invite:not(.off)'];
+          const out = [];
+          for (const s of sel) for (const e of document.querySelectorAll(s)) {
+            const r = e.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none') out.push({ s: s + (e.textContent ? ' "' + e.textContent.slice(0, 18) + '"' : ''), l: r.left, t: r.top, r: r.right, b: r.bottom });
+          }
+          return out;
+        });
+        const has = (pre) => boxes.filter((b) => b.s.startsWith(pre)).length;
+        if (['#objective', '#counter', '#free-look', '#stop-hint', '#heat', '#action'].some((k) => has(k) !== 1) || has('#invites') < 2) bad.push(`${wd}x${ht}: missing boxes (${boxes.map((b) => b.s).join(', ')})`);
+        for (const b of boxes) if (b.l < 0 || b.t < 0 || b.r > wd || b.b > ht) bad.push(`${wd}x${ht}: ${b.s} outside the window`);
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i], b = boxes[j];
+            if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) bad.push(`${wd}x${ht}: ${a.s} overlaps ${b.s}`);
+          }
+        }
+        if (wd === 800 || wd === 1280 || wd === 1920) await page.screenshot({ path: path.join(capDir, `b1-hud-${wd}.png`) });
+      }
+      check('R2: no HUD box overlaps another, all inside the window, from 700 to 1920 px wide (10 sizes, longest texts, help line)', bad.length === 0, bad.slice(0, 4).join(' | ') || sizes.map((x) => x.join('x')).join(' '));
+      check('Lock refused and R2: no console error or warning, no page error', problems(w).length === 0, problems(w).join(' | '));
+      await ctx.close();
     }
 
     // ---- 7. Blocked storage (case 4): the game works, no reopening ----

@@ -84,3 +84,4 @@ form_issue_perdue,formulaire,,rang,issue remplie par le jeu,perdue,GELÉ (§7.1)
 form_issue_arretee,formulaire,,rang,issue remplie par le jeu,arrêtée,GELÉ (§7.1) (K5 a)
 form_partie,formulaire,,rang,séance d une partie,partie,GELÉ (format de la ligne : 1 partie) (K5 a)
 form_parties,formulaire,,rang,séance de plusieurs parties,parties,GELÉ (format de la ligne : k parties) (K5 a)
+regard_libre,hud,,rang,souris non verrouillée pendant la partie,"Cliquez pour reprendre la souris, ou cliquez et glissez pour regarder.","ajouté par T-047, revue TD B1, texte approuvé par la Coordination"

@@ -112,3 +112,34 @@ Seuils tenus sur les deux lots. Chiffres identiques à T-046.
 - **Mesures** : rendu logiciel seulement ; le chargement et le rendu restent à confirmer sur un vrai PC.
 - **Manette** : pas de manette, la spécification B1 n'en prévoit pas.
 - `playwright install` n'a jamais été lancé.
+
+## Retour de la revue de pôle (cycle 1) : corrections B1 et R2
+
+> Texte rendu par `gameplay-programmer` le 2026-12-06 après `REVUE_T-047.md` (défavorable, B1 bloquant), résumé par la Coordination.
+
+- **B1 (verrouillage du pointeur)** : le jeu ne reste plus jamais en regard libre.
+  - Un clic qui démarre ou reprend la partie demande le verrouillage. En cas de refus, la partie continue en regard au glisser avec une ligne d'aide, et chaque clic sur la vue redemande le verrouillage. Il n'y a plus de bascule définitive ; un refus dès le départ suit la même règle.
+  - `game/src/main.js` :
+    - `refusals` et `lockPending` sont supprimées ;
+    - `requestLock()` (l. 95) ne sort plus en mode libre ;
+    - `lockRefused()` (l. 104) est idempotente et ignore un refus tardif arrivé après un succès ;
+    - `setLockMode()` et `freeHint()` (l. 108, 114) affichent la ligne d'aide sur événement ;
+    - un `mousedown` sur la vue (l. 121) redemande le verrouillage dans le geste de l'utilisateur ;
+    - la perte du verrouillage en cours de partie mène toujours à la pause.
+  - `game/src/ui/hud.js` : `#free-look` (l. 35) et `freeLook(on)` (l. 130).
+  - Texte : une seule ligne ajoutée en fin de `docs/design/data/b1_textes.csv` (l. 87), `regard_libre`, non gelée, texte approuvé par la Coordination : « Cliquez pour reprendre la souris, ou cliquez et glissez pour regarder. » `npm run sync-data` a été lancé. Contrôle de la Coordination : le diff du CSV ne montre que cette insertion.
+- **R2 (recouvrement du HUD)** : `game/src/index.template.html` :
+  - `#hud-top` limité à `calc(100% - 280px)` ;
+  - `#heat` de taille fixe (304×68 px) ;
+  - `#hud-bottom` limité à `min(900px, calc(100% - 680px))` ;
+  - sous 1120 px de large, la ligne d'action et les invitations passent au-dessus de la jauge.
+  - La nouvelle mesure repère bien l'ancien recouvrement (700, 800 et 1024 px).
+- **Nouveaux tests** (`b1-game.cjs`, 15 contrôles de plus) :
+  - §6b, scénario de la revue (accordé, Échap, refusé deux fois, puis accordé) : 9 contrôles ;
+  - §6c, refus dès le départ : 5 contrôles ;
+  - §6c, non-recouvrement du HUD à 10 tailles de fenêtre, de 700×600 à 1920×1080, avec les textes les plus longs.
+- **Inventaire** : tests unitaires 97/97, `test:b1` 3/3, e2e b1-core 21/21, e2e b1-game 99/99, lint vert. `npm run all` donne le code 0 ; sa sortie remplace `NPM_ALL_T-047.txt`.
+- **Poids** : 673 704 octets (0,64 Mio).
+- **A5** : les sections `test:b1` de T-046 et de T-047 sont identiques (91 lignes, diff vide). `src/sim/` n'est pas touché.
+- **Captures** : `b1-jeu.png` rafraîchie.
+- **Limite** : si le cadre interdit pour de bon le verrouillage, chaque clic le redemande. Chromium écrit alors un message en console, invisible pour le joueur, et la ligne d'aide reste affichée.

@@ -38,7 +38,7 @@ let bot = null, botProfile = null; // test mode only: a bot drives the same step
 let manual = false, speed = 1;     // test mode only: ticks only through advance(); fast-forward
 let games = [], record = null, reopened = false;
 let screen = 'accueil', stopFrom = 'jeu';
-let lockMode = 'lock', everLocked = false, refusals = 0, lockPending = false;
+let lockMode = 'lock', everLocked = false;
 let prevX = 0, prevY = 0, guideTick = -1, memoMark = -1, veil = 0;
 const g = {}; // guidance output, reused
 const pose = { x: 0, y: 0, yaw: 0, pitch: 0, runHeld: false };
@@ -86,30 +86,39 @@ function show(name) {
   for (const [k, e] of Object.entries(screens)) e.classList.toggle('on', k === name || (k === 'fin' && name === 'reouverture'));
   hud.show(name === 'jeu' || name === 'pause' || name === 'arret');
   input.enabled = name === 'jeu';
+  freeHint();
 }
 
-// ---- Pointer lock. Refused before it ever worked (locked frame, headless browser): free look by dragging, no new text.
+// ---- Pointer lock. Asked by the click that starts or resumes the game, and again by any click on the view while it is not
+// held. A refusal (frame without pointer lock, or the short cool-down of Chromium after Escape) leaves the game in free look:
+// drag to look, with the help line regard_libre. Never for good: the next click on the view asks again (T-047 review, B1).
 function requestLock() {
-  if (lockMode === 'free' || manual) return;
-  lockPending = true;
+  if (manual || document.pointerLockElement === view.dom) return;
   try {
     const r = view.dom.requestPointerLock();
     if (r && typeof r.catch === 'function') r.catch(lockRefused);
   } catch { lockRefused(); }
 }
 function exitLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* nothing to release */ } }
+/** The promise and the pointerlockerror event may both report one refusal: setting the free mode twice is harmless. */
 function lockRefused() {
-  if (!lockPending) return; // the promise and the pointerlockerror event may both report the same refusal
-  lockPending = false;
-  refusals++;
-  if (!everLocked || refusals >= 2) { lockMode = 'free'; input.freeLook = true; return; }
-  if (screen === 'jeu') pause();
+  if (document.pointerLockElement === view.dom) return; // late report of an earlier request, the lock is held now
+  setLockMode('free');
 }
+function setLockMode(mode) {
+  lockMode = mode;
+  input.freeLook = mode === 'free';
+  freeHint();
+}
+/** The help line of the free look, only while the game runs without the lock (event driven: no test per frame). */
+function freeHint() { hud.freeLook(screen === 'jeu' && lockMode === 'free'); }
 document.addEventListener('pointerlockerror', lockRefused);
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === view.dom) { everLocked = true; refusals = 0; lockPending = false; lockMode = 'lock'; input.freeLook = false; return; }
+  if (document.pointerLockElement === view.dom) { everLocked = true; setLockMode('lock'); return; }
   if (screen === 'jeu' && lockMode === 'lock' && !manual) pause();
 });
+// A press on the view is a user gesture: in free look it asks for the lock again (and starts a drag if it is refused).
+view.dom.addEventListener('mousedown', () => { if (screen === 'jeu' && lockMode === 'free') requestLock(); });
 
 function play() {
   show('jeu');

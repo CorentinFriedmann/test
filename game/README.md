@@ -65,7 +65,8 @@ Ouvrir `dist/derniere-position-b1.html` dans un navigateur (aucune requête rés
 question d'arrêt, fin avec formulaire (identique après victoire, défaite et arrêt), réouverture d'une séance non répondue.
 
 Commandes : Z/W ou flèche haut (avancer), S ou flèche bas (reculer), Q/A ou flèche gauche, D ou flèche droite (pas de côté),
-souris (regarder ; verrouillage du pointeur après le clic de départ, sinon glisser avec le bouton enfoncé), Maj maintenue (courir),
+souris (regarder ; le pointeur est verrouillé par le clic de départ ou de reprise ; s'il est refusé, le jeu passe en regard au
+glisser, affiche la ligne `regard_libre` et redemande le verrouillage à chaque clic sur la vue), Maj maintenue (courir),
 E (agir), Espace (appeler), 1 et 2 (thermos), X (arrêter : O pour confirmer, N ou Échap pour reprendre), Échap (pause si le
 pointeur n'est pas verrouillé). Les touches sont lues par position (`KeyboardEvent.code`) : AZERTY et QWERTY marchent.
 
@@ -76,7 +77,7 @@ pointeur n'est pas verrouillé). Les touches sont lues par position (`KeyboardEv
 | `render/zones.js` | Partie pure de la vue (sans three.js) : classes de zone et relief calculés avec la géométrie de la simulation (`createWorld`, `b1_troncons.csv`, largeur des couloirs, combe), cellules des traînées, emplacements des rochers (critère A4) |
 | `render/look.js` | Constantes d'aspect (couleurs, intensités, tailles) : rendu seulement, aucune valeur d'équilibrage |
 | `ui/input.js` | Clavier (par `code`), souris, fronts des appuis par pas |
-| `ui/hud.js` | Objectif, compteur, chaleur, action suivante, invitations, repère et flèche de réponse, voile de rafale, rappel « X : arrêter » |
+| `ui/hud.js` | Objectif, compteur, ligne d'aide du regard libre, chaleur, action suivante, invitations, repère et flèche de réponse, voile de rafale, rappel « X : arrêter » |
 | `ui/guidance.js` | Guidage pur du §9.3 (objectif, action, repère) et invitations ; testé sous Node |
 | `ui/form.js`, `ui/session.js` | Formulaire de fin (questions et réponses du critère T-044 mot pour mot), ligne à recopier au format figé, copie, séance et stockage local `dpc-b1-v1.2` (chaque accès dans un `try`/`catch` : jouable sans stockage) |
 | `ui/url.js` | Lecture de l'adresse qui ne lève jamais d'exception (critère A2) ; `?seed=` lu seulement avec `?test=1` (cas 18) |
@@ -89,7 +90,8 @@ Scénarios navigateur (Playwright et Chromium préinstallés : ne jamais lancer 
 `tests/e2e/b1-core.cjs` (fichier unique, pas de réseau, crochets cachés, cas 18, mêmes parties et même télémétrie complète que sous
 Node : critère A3) et `tests/e2e/b1-game.cjs` (licence MIT complète : A1 ; adresses malformées : A2 ; partie prudente jusqu'à la
 victoire et au formulaire, partie imprudente jusqu'à la défaite, arrêt volontaire et minute exacte, focus clavier, pause, stockage
-bloqué, cas 3 et 5 de réouverture). Captures 1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`,
+bloqué, cas 3 et 5 de réouverture, verrouillage du pointeur accordé, refusé deux fois puis accordé de nouveau ou refusé dès le
+départ, aucun recouvrement du HUD de 700 à 1920 px de large). Captures 1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`,
 `captures/b1-formulaire.png` (copiées depuis `captures/.tmp/`, que les scénarios réécrivent à chaque passage).
 
 ## Retiré en T-046

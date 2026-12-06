@@ -1,6 +1,7 @@
-// DOM HUD of B1 (B1_SPEC §10.1): objective and counter (top centre), heat gauge (bottom left), next action and invites
-// (bottom centre), marker diamond with its distance or an edge arrow (centre), answer arrow (4 s after an answer), "X : arrêter"
-// (top right), and the white veil of a gust (§10.3). It only displays what guidance() computed: it decides nothing.
+// DOM HUD of B1 (B1_SPEC §10.1): objective and counter (top centre), help line of the free look under them (pointer not
+// locked), heat gauge (bottom left), next action and invites (bottom centre, above the gauge on narrow windows), marker
+// diamond with its distance or an edge arrow (centre), answer arrow (4 s after an answer), "X : arrêter" (top right), and the
+// white veil of a gust (§10.3). It only displays what guidance() computed and the lock state given by main.js: it decides nothing.
 // Every element is created once; texts are written only when they change (no layout work at 60 fps for a stable sentence).
 import { text } from '../data/load.js';
 
@@ -31,6 +32,8 @@ export function createHud(root, data) {
   const top = el('div', 'hud-top', null, root);
   const objective = el('div', 'objective', 'gl', top);
   const counter = el('div', 'counter', 'gl', top);
+  const free = el('div', 'free-look', 'gl', top);
+  free.textContent = text(data, 'regard_libre');
   const stop = el('div', 'stop-hint', 'gl', root);
   stop.textContent = text(data, 'rappel_arret');
   const heatBox = el('div', 'heat', null, root);
@@ -122,5 +125,8 @@ export function createHud(root, data) {
     },
 
     show(on) { setClass(root, 'off', !on); },
+
+    /** Help line of the free look (pointer not locked during the game). */
+    freeLook(on) { setClass(free, 'on', on); },
   };
 }
