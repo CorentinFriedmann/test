@@ -1,6 +1,8 @@
 # Revue de pôle : T-047, prototype jouable de l'essai B1 (« DERNIÈRE POSITION CONNUE »)
 
 > **Ne pas transmettre au propriétaire avant l'essai B1.**
+>
+> **Avis en vigueur** : **FAVORABLE AVEC RÉSERVES**, après la contre-vérification du cycle 1 (commit `24bdad5`), en fin de document. L'avis défavorable ci-dessous porte sur le commit `f66b1b5` et reste ici pour l'historique.
 
 - **Relecteur** : `technical-director`. Revue de pôle avant la Boss, en mode économe : revue ciblée sur les six points demandés par la Coordination, pas une relecture ligne à ligne.
 - **Date** : 2026-12-06.
@@ -225,3 +227,106 @@ J'ai regardé les trois captures de la remise et pris les miennes, au départ, a
 8. Formulaire : textes gelés mot pour mot, même formulaire après les trois fins, aucune présélection, minute juste.
 9. A1 à A4 : les preuves tiennent (licence intégrale, adresses mal formées, empreintes Node et Chromium, zones de la même géométrie).
 10. Pour la Boss : consigne au propriétaire (onglet entier, Échap et clic, boutons après les quatre réponses), ne pas republier pendant l'essai.
+
+---
+
+## Contre-vérification (cycle 1)
+
+- **Objet** :
+  - commit `24bdad5`, diff depuis `94cf5e7` ;
+  - retour du programmeur en fin de `REMISE_T-047.md` (section « Retour de la revue de pôle (cycle 1) ») ;
+  - nouvelle sortie `NPM_ALL_T-047.txt`.
+- **Périmètre** : seulement B1, R2, `npm run all`, A5, `src/sim/` et le diff de `b1_textes.csv`, comme convenu. Code relu : le diff de `game/src/main.js`, `game/src/ui/hud.js` et `game/src/index.template.html`.
+- **Date** : 2026-12-06.
+
+### Avis final : **FAVORABLE AVEC RÉSERVES**
+
+B1 et R2 sont corrigés, et je l'ai vérifié par l'essai, pas seulement par la lecture. Aucune autre correction de code n'est exigée. Les réserves qui restent sont des conditions de publication et des limites déjà déclarées (voir plus bas). **Revue TD : OK.**
+
+### C1. B1, verrouillage du pointeur : corrigé
+
+**Ce que fait la correction** (`game/src/main.js:92-121`, `game/src/ui/hud.js:35` et `:130`) :
+- Le mode libre n'est plus définitif : `requestLock()` ne sort plus que si la simulation est en pas manuel (tests) ou si le verrouillage est déjà obtenu.
+- En regard libre, un `mousedown` sur la vue redemande le verrouillage (`main.js:121`). Ce clic est un geste de l'utilisateur, ce que le navigateur exige.
+- Si le verrouillage est perdu pendant que le jeu le tient, la partie passe en pause (`main.js:118-119`).
+- Un refus qui arrive en retard, après un succès, est ignoré (`main.js:104-106`).
+- La ligne d'aide `#free-look` (`regard_libre`) n'est affichée qu'à l'écran `jeu` en mode libre. Elle s'affiche et se cache sur événement (`show()` et `setLockMode()`), sans test à chaque image.
+
+**Rejoué dans mes deux iframes** (stricte `allow-scripts`, et proche de claude.ai avec `allow-pointer-lock`), avec de vraies entrées de Playwright et le verrouillage simulé du §2.2 :
+
+| Scénario | Stricte | Proche claude.ai |
+|---|---|---|
+| Accordé : la souris tourne la caméra, pas de ligne d'aide | PASS | PASS |
+| Échap (perte du verrouillage) : pause | PASS | PASS |
+| Clic de reprise refusé : la partie continue en regard libre, la ligne d'aide s'affiche avec le texte exact du CSV | PASS | PASS |
+| Clic sur la vue de nouveau refusé : toujours libre, la ligne reste, le verrouillage a bien été redemandé (3 appels) | PASS | PASS |
+| **Clic suivant, accordé : verrouillage repris (4e appel), ligne cachée, la souris tourne de nouveau la caméra** | PASS | PASS |
+| Nouvelle perte du verrouillage : pause (plus de bascule silencieuse) | PASS | PASS |
+| Refus dès le départ : la partie tourne, ligne d'aide, glisser opérationnel, puis un clic redonne le verrouillage et le regard à la souris | PASS | PASS |
+| La ligne d'aide disparaît hors partie (question d'arrêt) | PASS | PASS |
+| Aucune erreur ni avertissement du jeu | PASS | PASS |
+
+**Refus réel de Chromium, sans simulation, dans l'iframe stricte** :
+- la ligne d'aide s'affiche ;
+- glisser tourne la caméra (1,3 rad) et ne met pas en pause ;
+- les seuls messages en console sont ceux de Chromium (« Blocked pointer lock… ») : un par clic sur la vue, invisibles du joueur. C'est une limite déclarée par le programmeur et elle est acceptable.
+
+Le parcours complet du §2.1 a été rejoué sur le nouveau fichier, avec les mêmes résultats qu'au cycle 0 : stockage bloqué ou présent, formulaire après arrêt, victoire et défaite, aucune requête réseau. Les quatre contrôles qui ne passent pas sont ceux qui échouaient déjà au cycle 0, et pour les mêmes raisons :
+- en headless, Échap ne libère pas le verrouillage et Playwright n'envoie pas de `movementX` sous verrouillage ;
+- les messages de Chromium sur la sandbox stricte apparaissent en console.
+
+Les nouveaux tests e2e du programmeur (§6b et §6c de `b1-game.cjs`, 15 contrôles) reprennent ces scénarios. Ils figurent dans les 99 contrôles verts.
+
+### C2. R2, HUD : corrigé
+
+Correction (`index.template.html:19` et `:26-35`, plus la règle `@media (max-width: 1119px)`) :
+- `#hud-top` limité à `100% - 280px` ;
+- jauge de taille fixe (304×68 px) ;
+- `#hud-bottom` limité à `100% - 680px`, et placé au-dessus de la jauge sous 1 120 px.
+
+Mon contrôle, distinct de celui du programmeur :
+- les textes les plus longs du CSV sont injectés : action la plus longue, les deux invitations les plus longues, ligne d'aide affichée, compteur à 10:00 ;
+- je mesure les boîtes `#hud-top`, `#stop-hint`, `#heat` et `#hud-bottom` sur **18 tailles**, de 700×600 à 1920×1080, dont 1119 et 1120 px de part et d'autre du seuil.
+- Résultat : **aucun recouvrement, aucun débordement.**
+
+À 700 px, la chaleur est entièrement lisible sous la ligne d'action. Une remarque cosmétique, qui n'est pas une réserve : sur une fenêtre basse (600 px), le losange de guidage peut passer sur la ligne d'aide quand le but est haut à l'écran.
+
+### C3. `npm run all`, A5, `src/sim/`, CSV : conformes
+
+- `npm run all` : **code 0**. Unitaires 97/97, `test:b1` 3/3, e2e b1-core 21/21, e2e b1-game **99/99**, lint vert. Fichier de **673 704 octets**, comme dans la remise (seuil 1,5 Mio).
+- A5 : la section `test:b1` de ma sortie est **identique** à celle de T-046 (106 lignes extraites, durées exclues, diff vide). Les paires consignées restent valables.
+- `git diff a3043d8 24bdad5 -- game/src/sim` : vide. Dans `game/data` et `docs/design`, rien n'a changé en dehors de `b1_textes.csv`.
+- `b1_textes.csv` : **une seule ligne ajoutée** (`+1 -0`, à l'identique dans `docs/design/data/` et `game/data/`). Il s'agit de `regard_libre`, en fin de fichier, **non gelée** ; aucune ligne « GELÉ » n'est touchée.
+
+### C4. Points restants pour la Boss et la Coordination
+
+**Réserves (conditions de publication et limites déjà déclarées)** :
+1. **Après la publication** au lien de P2 :
+   - relire la page publiée (action `read`) et vérifier le build `0.1.0 2026-12-06` ainsi que l'absence de trace d'ESTRAN ;
+   - **ne rien republier pendant l'essai** : une republication recharge la page et la partie en cours compte alors comme « arrêtée ».
+2. **Pas d'écran de crédits** : le texte MIT complet n'est que dans le fichier. C'est suffisant pour l'essai privé, mais un écran est obligatoire avant toute diffusion publique.
+3. **Ce qui n'est pas vérifié** :
+   - le délai réel de Chromium après Échap (simulé seulement) ;
+   - les attributs exacts du cadre de claude.ai (déduits des consignes de la plateforme) ;
+   - la copie réelle dans le presse-papiers ;
+   - la fluidité sur matériel réel (mesures en rendu logiciel seulement) ;
+   - Firefox et Safari ;
+   - pas de message si WebGL2 manque ni de reprise après une perte du contexte WebGL (le propriétaire a joué P2 sans souci).
+4. Aucun document de revue ni la remise ne doivent être transmis au propriétaire avant l'essai.
+
+**Consignes pratiques à donner au propriétaire** (rien sur les choix ni les règles internes du jeu) :
+- Ouvrir le lien sur un ordinateur avec clavier et souris, **dans un onglet entier, fenêtre agrandie**. Le panneau à côté de la conversation fonctionne, mais l'image y est petite.
+- Cliquer sur l'écran d'accueil pour commencer : la souris est alors capturée par le jeu. Les touches sont rappelées sur l'écran d'accueil. Le jeu n'a pas de son, et c'est voulu.
+- Si une ligne en haut de l'écran demande de cliquer, cliquer dans l'image pour reprendre la souris, ou cliquer et glisser pour regarder.
+- **Échap** met en pause et rend la souris ; un clic reprend la partie. **X** arrête la partie à tout moment (confirmer par O).
+- Ne pas recharger ni fermer la page pendant une partie : la partie compterait comme arrêtée.
+- À la fin, répondre aux quatre questions. La ligne à recopier et les boutons « Copier la ligne » et « Rejouer » apparaissent ensuite. Coller la ligne dans la conversation ; si la copie est bloquée, la ligne est déjà sélectionnée : faire Ctrl+C.
+- Rejouer est possible : la ligne garde la première partie et y ajoute la dernière.
+
+**Résumé (cycle 1)**
+1. Avis final : **FAVORABLE AVEC RÉSERVES** (Revue TD : OK) ; aucune correction de code exigée.
+2. B1 corrigé : dans les deux iframes, le regard à la souris revient au clic après les refus ou un refus dès le départ, et la ligne d'aide s'affiche en mode libre.
+3. R2 corrigé : aucun recouvrement du HUD sur 18 tailles de 700 à 1920 px, avec les textes les plus longs.
+4. `npm run all` en code 0 (97 + 3 + 21 + 99), 673 704 octets ; A5 identique à T-046 ; `src/sim/` intact ; une seule ligne non gelée ajoutée au CSV.
+5. Réserves : relire la page publiée, ne pas republier pendant l'essai, écran de crédits avant toute diffusion publique, matériel réel non vérifié.
+6. Consignes au propriétaire : onglet entier, clic pour commencer, Échap pour la pause et clic pour reprendre, X pour arrêter, quatre réponses puis copier la ligne.
