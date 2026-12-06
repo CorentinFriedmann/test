@@ -306,3 +306,4 @@ Conséquences, fixées avant l'essai :
 
 - **v1.0 du 2026-11-30** (T-044, `game-director`) : première version web du concept B et critère de lecture de l'essai B1.
 - **v1.2 du 2026-11-30** (validation Boss T-044, incident de la Coordination compris) : critère de lecture corrigé et gelé, textes imposés par `production/validations/T-044.md` ; fin de partie impossible avant 3:00 ; temps mort mesuré sur deux automates ; information donnée au propriétaire avant l'essai traitée au §7.8 (la v1.1, jamais reportée, est remplacée).
+- **Précision du 2026-12-06** (validation Boss T-047) : message d'essai du §7.2 complété d'un bloc « En pratique » limité au maniement de la page ; texte exact dans `production/validations/T-047.md` ; critère v1.2 inchangé.
