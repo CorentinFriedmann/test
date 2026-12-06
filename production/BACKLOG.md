@@ -54,7 +54,7 @@
 | T-043 | Réalisation des corrections du prototype P2 et nouvelle version jouable | gameplay-programmer | T-042 | VALIDÉ AVEC RÉSERVES |
 | T-044 | Concept B réécrit pour le web : boucle de 5 minutes, plaisir à prouver et critère de lecture de l'essai B1 | game-director | aucune | VALIDÉ AVEC RÉSERVES |
 | T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | VALIDÉ AVEC RÉSERVES |
-| T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | EN REVUE BOSS |
+| T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | VALIDÉ AVEC RÉSERVES |
 | T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | À FAIRE |
 
 ---
@@ -603,7 +603,7 @@
 - **Contexte / références** : Condition de la Boss (`production/validations/PORTE_P2_ESSAI2.md`, conditions 1 à 3) : noter la minute et la raison de l'arrêt, prototype « plaisir » d'abord. Modèle : `docs/design/GDD.md`, `docs/design/P2_CORRECTIONS.md`, `docs/qa/QUESTIONNAIRE_P2.md`. Revue de pôle du game-director avant la Boss. Mode économe.
 
 ### T-046 : Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé)
-- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-045 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : EN REVUE BOSS
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-045 · **Jalon** : Essai B1 (DERNIÈRE POSITION CONNUE, prototype web de 5 minutes) · **Statut** : VALIDÉ AVEC RÉSERVES
 - **Livrables** :
   - `game/src/sim/`
   - `game/data/b1_*.csv`
@@ -633,5 +633,14 @@
   - [ ] Formulaire de fin conforme à T-045 : minute remplie par le jeu, raison de l'arrêt, 3 réponses en un mot, résultat en une ligne ; aucun envoi réseau ; le même formulaire s'affiche après victoire, défaite et arrêt volontaire ; ses raisons d'arrêt et ses questions reprennent mot pour mot celles du critère de lecture validé de T-044 (sans cela, pas de revue Boss)
   - [ ] Test Playwright de fumée : le parcours de l'automate prudent mené jusqu'à l'écran de fin et au formulaire, l'objectif et la prochaine action affichés, l'arrêt volontaire et la minute correcte ; captures 1280×720 de l'accueil, du jeu et du formulaire jointes à la remise
   - [ ] Fichier unique `game/dist/derniere-position-b1.html` sous le seuil de poids de 1,5 Mio, chargement mesuré dans le cloud avec la méthode de T-041 (valeur indicative en rendu logiciel), `npm run all` exécuté réellement et vert (sortie jointe), ne jamais lancer `playwright install`
+  - [ ] **A1 (légal ; sans lui, pas de revue de la Boss)** : texte complet de la licence MIT de three.js dans le fichier construit (emplacement du gabarit rétabli) ; test e2e vérifiant les chaînes « three.js authors » et « Permission is hereby granted » ; §5 de `docs/legal/LICENCES.md` mis à jour pour `derniere-position-b1.html` et ce test
+  - [ ] **A2** : une adresse mal formée (`?%`, `?seed=%E0%A4%A`) ne bloque jamais la page : aucune exception ne remonte (`src/sim/seed.js:11`), la graine est alors tirée au hasard ; test unitaire et contrôle e2e
+  - [ ] **A3** : parité Node / Chromium vérifiée sur le journal de télémétrie complet (une empreinte suffit) des parties de `b1-core.cjs`, en plus du résumé ; si c'est simple, `util.js` restreint au passage à `sqrt`, `round`, `floor`, `abs`, `imul`, `min` et `max`
+  - [ ] **A4** : zones abritées et exposées rendues à partir de la même géométrie que la simulation (`createWorld`, `b1_troncons.csv`, largeur des couloirs), combe comprise : ce que le joueur voit comme abri ou comme vent est exactement ce qui coûte sa chaleur
+  - [ ] **A5** : la sortie de `npm run test:b1` reste identique à celle de T-046 (lots, robustesse, paires) ; tout écart est déclaré et justifié dans la remise, et la Boss consigne alors de nouveau les paires avant l'essai
+  - [ ] La remise donne tous les chiffres du §12.1 de `B1_SPEC.md` pour les trois automates (durée moyenne et temps mort compris) et un inventaire chiffré exact des tests
   - [ ] Revue du technical-director avant la Boss
+- **Conditions de lancement (validation de T-046, 2026-12-06)** : faites une par une, dans l'ordre, et contrôlées par la Coordination (pas de nouvelle revue de la Boss si conformes) :
+  - **L1, `game-designer`** : `docs/design/B1_SPEC.md` v1.2, précisions seulement (§2.2 règle d'exposition telle que codée, §11.2 minute = pas ÷ fréquence, §12.1 seuil de durée réservé aux lots de 20, §12.2 et §12.3 comportement des automates, en-tête et journal) ; aucun CSV ni texte gelé modifié
+  - **L2, `technical-director`** : `docs/tech/NORMES_CODE.md` §3, §5, §7 et §8 mis à jour (plus aucune référence ESTRAN hors historique) et bandeau de deux lignes en tête de `docs/tech/ARCHITECTURE.md`
 - **Contexte / références** : Dernière tâche avant l'essai du propriétaire : après sa validation, la Coordination publie le fichier au même lien que le prototype P2 et pose au propriétaire les questions du formulaire (minute et raison de l'arrêt). Le son, les visuels soignés et l'automatisation étendue ne sont décidés qu'après le verdict de la Boss sur l'essai B1 (critère de T-044). Mode économe.
