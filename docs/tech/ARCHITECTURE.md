@@ -1,5 +1,8 @@
 # Architecture technique (pile web 3D)
 
+> **Attention** : §4 à §6 et §9 à §11 décrivent ESTRAN ; état B1 dans `game/README.md` jusqu'à T-047.
+> Réécriture de ces sections après le verdict B1, seulement s'il est franchi (`production/validations/T-046.md`, condition L2).
+
 | | |
 |---|---|
 | **Tâche** | T-034 : mise à jour pour la voie web (remplace la version T-003, archivée) |
