@@ -2,7 +2,7 @@
   "name": "derniere-position",
   "version": "0.1.0",
   "private": true,
-  "description": "DERNIÈRE POSITION CONNUE, essai B1 (T-046 : noyau de simulation et automates ; prototype jouable en T-047)",
+  "description": "DERNIÈRE POSITION CONNUE, essai B1 (T-046 : noyau de simulation et automates ; T-047 : prototype jouable)",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
@@ -13,9 +13,10 @@
     "test:unit": "node scripts/gen-data.mjs && node --test \"tests/unit/*.test.js\"",
     "test:b1": "node scripts/gen-data.mjs && node --test \"tests/b1/*.test.js\"",
     "b1:report": "node scripts/gen-data.mjs && node tests/b1/report.mjs",
-    "test:e2e": "node tests/e2e/b1-core.cjs",
+    "test:e2e": "node tests/e2e/b1-core.cjs && node tests/e2e/b1-game.cjs",
     "test": "npm run test:unit && npm run test:b1 && npm run test:e2e",
-    "all": "npm ci && npm run lint && npm run build && npm test"
+    "all": "npm ci && npm run lint && npm run build && npm test",
+    "perf:load": "node tests/perf/b1-load.cjs"
   },
   "dependencies": {
     "three": "0.187.0"

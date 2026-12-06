@@ -1,0 +1,862 @@
+
+> derniere-position@0.1.0 all
+> npm ci && npm run lint && npm run build && npm test
+
+
+added 82 packages, and audited 83 packages in 2s
+
+17 packages are looking for funding
+  run `npm fund` for details
+
+3 vulnerabilities (2 moderate, 1 critical)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues, run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+> derniere-position@0.1.0 lint
+> eslint .
+
+
+> derniere-position@0.1.0 build
+> node scripts/build.mjs
+
+generated src/data/generated.js (7 CSV files)
+built /home/user/test/game/dist/derniere-position-b1.html (657 KiB, build 0.1.0 2026-12-06)
+
+> derniere-position@0.1.0 test
+> npm run test:unit && npm run test:b1 && npm run test:e2e
+
+
+> derniere-position@0.1.0 test:unit
+> node scripts/gen-data.mjs && node --test "tests/unit/*.test.js"
+
+generated src/data/generated.js (7 CSV files)
+TAP version 13
+# Subtest: three profiles only (B1_SPEC §12, PLAN_B1 R4): prudent, imprudent, passif
+ok 1 - three profiles only (B1_SPEC §12, PLAN_B1 R4): prudent, imprudent, passif
+  ---
+  duration_ms: 5.170273
+  type: 'test'
+  ...
+# Subtest: the careful bot decides by its state: the two examples of §8.4 for the thermos, crest or valley by the reserve that lacks
+ok 2 - the careful bot decides by its state: the two examples of §8.4 for the thermos, crest or valley by the reserve that lacks
+  ---
+  duration_ms: 15.924067
+  type: 'test'
+  ...
+# Subtest: running rule of the careful bot (§8.6): only in the shelter early on; never in the wind, on the bridge or at two
+ok 3 - running rule of the careful bot (§8.6): only in the shelter early on; never in the wind, on the bridge or at two
+  ---
+  duration_ms: 0.449107
+  type: 'test'
+  ...
+# Subtest: bots play whole games; the careful bot's own decisions are the choices observed by the simulation
+ok 4 - bots play whole games; the careful bot's own decisions are the choices observed by the simulation
+  ---
+  duration_ms: 1068.375043
+  type: 'test'
+  ...
+# Subtest: no dominant choice (§8.7): over seeds 1 to 40 the careful bot takes both options of each of its five decisions
+ok 5 - no dominant choice (§8.7): over seeds 1 to 40 the careful bot takes both options of each of its five decisions
+  ---
+  duration_ms: 779.180614
+  type: 'test'
+  ...
+# Subtest: profiles: the careful bot runs only alone and never in the wind or on the bridge; the reckless one runs whenever alone; the passive one never runs nor calls
+ok 6 - profiles: the careful bot runs only alone and never in the wind or on the bridge; the reckless one runs whenever alone; the passive one never runs nor calls
+  ---
+  duration_ms: 323.40656
+  type: 'test'
+  ...
+# Subtest: the bots never use the hiker's position before he answers a call or is seen (§12)
+ok 7 - the bots never use the hiker's position before he answers a call or is seen (§12)
+  ---
+  duration_ms: 249.453404
+  type: 'test'
+  ...
+# Subtest: the careful bot searches as §12.2: 12 m along the bonnet, a call, then 10 m between calls; the reckless one calls at the bonnet
+ok 8 - the careful bot searches as §12.2: 12 m along the bonnet, a call, then 10 m between calls; the reckless one calls at the bonnet
+  ---
+  duration_ms: 7.544957
+  type: 'test'
+  ...
+# Subtest: bridge: one draw at its middle with the gait of that moment: walking 0.35, running 0.55 (§6.3)
+ok 9 - bridge: one draw at its middle with the gait of that moment: walking 0.35, running 0.55 (§6.3)
+  ---
+  duration_ms: 44.610816
+  type: 'test'
+  ...
+# Subtest: bridge: a fall alone costs 25 % of the current heat, the player climbs 24 m of gully to the bank he was heading for (§6.3)
+ok 10 - bridge: a fall alone costs 25 % of the current heat, the player climbs 24 m of gully to the bank he was heading for (§6.3)
+  ---
+  duration_ms: 3.611138
+  type: 'test'
+  ...
+# Subtest: case 10: bridge gone, the way back is the bottom of the ravine (24 m down, 24 m up) or the rocks; the bridge is no longer walkable
+ok 11 - case 10: bridge gone, the way back is the bottom of the ravine (24 m down, 24 m up) or the rocks; the bridge is no longer walkable
+  ---
+  duration_ms: 36.029035
+  type: 'test'
+  ...
+# Subtest: bridge: a fall at two costs 20 % of your heat and 50 s of his time; probability 0.50 (§6.3, §8.5)
+ok 12 - bridge: a fall at two costs 20 % of your heat and 50 s of his time; probability 0.50 (§6.3, §8.5)
+  ---
+  duration_ms: 1.566949
+  type: 'test'
+  ...
+# Subtest: case 6: a call out of range costs 2 heat and shows "no answer" for 3 s; one can call again at once, no dead end
+ok 13 - case 6: a call out of range costs 2 heat and shows "no answer" for 3 s; one can call again at once, no dead end
+  ---
+  duration_ms: 0.782858
+  type: 'test'
+  ...
+# Subtest: case 7: calls in a burst, each costs 2 and keeps the player still 1.5 s; before 3:00 heat stays at the floor
+ok 14 - case 7: calls in a burst, each costs 2 and keeps the player still 1.5 s; before 3:00 heat stays at the floor
+  ---
+  duration_ms: 12.070696
+  type: 'test'
+  ...
+# Subtest: case 8: running in circles on a breach, the floor holds until 3:00 (logged), then the defeat is possible
+ok 15 - case 8: running in circles on a breach, the floor holds until 3:00 (logged), then the defeat is possible
+  ---
+  duration_ms: 69.345647
+  type: 'test'
+  ...
+# Subtest: case 9: the false trail ends under a rock (clue), back to the fork; the decision K counts at each arrival
+ok 16 - case 9: the false trail ends under a rock (clue), back to the fork; the decision K counts at each arrival
+  ---
+  duration_ms: 38.248854
+  type: 'test'
+  ...
+# Subtest: case 11: a fall with very low heat is proportional, never deadly by itself
+ok 17 - case 11: a fall with very low heat is proportional, never deadly by itself
+  ---
+  duration_ms: 22.373725
+  type: 'test'
+  ...
+# Subtest: case 12: dug out but no thermos chosen, the player walks away: no thermos beyond 4 m, he does not follow, the counters drop
+ok 18 - case 12: dug out but no thermos chosen, the player walks away: no thermos beyond 4 m, he does not follow, the counters drop
+  ---
+  duration_ms: 0.885161
+  type: 'test'
+  ...
+# Subtest: case 13: back at the refuge without him: no victory
+ok 19 - case 13: back at the refuge without him: no victory
+  ---
+  duration_ms: 22.191422
+  type: 'test'
+  ...
+# Subtest: case 14: pushing against the limit, the player slides or stays inside; "bord" once after 2 s
+ok 20 - case 14: pushing against the limit, the player slides or stays inside; "bord" once after 2 s
+  ---
+  duration_ms: 11.598426
+  type: 'test'
+  ...
+# Subtest: case 15: heat and his time reach zero on the same tick -> "cold"; arrival on the tick a reserve reaches zero -> defeat
+ok 21 - case 15: heat and his time reach zero on the same tick -> "cold"; arrival on the tick a reserve reaches zero -> defeat
+  ---
+  duration_ms: 29.116673
+  type: 'test'
+  ...
+# Subtest: case 16: Shift held during the return: duo pace unchanged, the invite event once per press
+ok 22 - case 16: Shift held during the return: duo pace unchanged, the invite event once per press
+  ---
+  duration_ms: 0.672136
+  type: 'test'
+  ...
+# Subtest: case 18: ?seed= is used only with ?test=1; otherwise the seed is drawn in [graine_min, graine_max]
+ok 23 - case 18: ?seed= is used only with ?test=1; otherwise the seed is drawn in [graine_min, graine_max]
+  ---
+  duration_ms: 0.571077
+  type: 'test'
+  ...
+# Subtest: util: sin, cos and atan2 agree with Math to about 1e-15 over the angles of the game
+ok 24 - util: sin, cos and atan2 agree with Math to about 1e-15 over the angles of the game
+  ---
+  duration_ms: 34.206899
+  type: 'test'
+  ...
+# Subtest: src/sim/ uses no engine-dependent Math function (sin, cos, atan2, hypot, pow, exp, log...) nor **, outside util.js
+ok 25 - src/sim/ uses no engine-dependent Math function (sin, cos, atan2, hypot, pow, exp, log...) nor **, outside util.js
+  ---
+  duration_ms: 2.035658
+  type: 'test'
+  ...
+# Subtest: A3 (T-047): util.js itself uses only Math functions that every engine computes exactly (sqrt, round, floor, abs, imul, min, max)
+ok 26 - A3 (T-047): util.js itself uses only Math functions that every engine computes exactly (sqrt, round, floor, abs, imul, min, max)
+  ---
+  duration_ms: 0.454475
+  type: 'test'
+  ...
+# Subtest: setup: an integer seed is required; the seed draws the fork, his time, his position and the bonnet (§2.3)
+ok 27 - setup: an integer seed is required; the seed draws the fork, his time, his position and the bonnet (§2.3)
+  ---
+  duration_ms: 61.792046
+  type: 'test'
+  ...
+# Subtest: start: at the refuge door, facing north, heat 100, stage 1; standing still costs "normal" heat and 1 s of his time per second
+ok 28 - start: at the refuge door, facing north, heat 100, stage 1; standing still costs "normal" heat and 1 s of his time per second
+  ---
+  duration_ms: 5.51331
+  type: 'test'
+  ...
+# Subtest: movement: walking 2.0 m/s, running 2.5 m/s and twice the heat loss (§3.1, §4.1)
+ok 29 - movement: walking 2.0 m/s, running 2.5 m/s and twice the heat loss (§3.1, §4.1)
+  ---
+  duration_ms: 2.869872
+  type: 'test'
+  ...
+# Subtest: gusts: x1.5 outside shelter during a gust, nothing in the shelter (§5)
+ok 30 - gusts: x1.5 outside shelter during a gust, nothing in the shelter (§5)
+  ---
+  duration_ms: 28.970406
+  type: 'test'
+  ...
+# Subtest: gust calendar: first gust 12 to 16 s after the storm starts, then every 12 to 16 s, 3 s each; levels at 45 and 90 s
+ok 31 - gust calendar: first gust 12 to 16 s after the storm starts, then every 12 to 16 s, 3 s each; levels at 45 and 90 s
+  ---
+  duration_ms: 48.725174
+  type: 'test'
+  ...
+# Subtest: call: costs 2, the player is still for 1.5 s; no answer beyond 40 m, an answer within 40 m (§6.4)
+ok 32 - call: costs 2, the player is still for 1.5 s; no answer beyond 40 m, an answer within 40 m (§6.4)
+  ---
+  duration_ms: 1.265052
+  type: 'test'
+  ...
+# Subtest: dig out and thermos: seen at 5 m, E at 2.5 m for 2 s, thermos 1 for him (+90 s) at 4 m (§6.5)
+ok 33 - dig out and thermos: seen at 5 m, E at 2.5 m for 2 s, thermos 1 for him (+90 s) at 4 m (§6.5)
+  ---
+  duration_ms: 2.854955
+  type: 'test'
+  ...
+# Subtest: thermos 2 for you: +20 heat, capped at chaleur_depart (§3.1)
+ok 34 - thermos 2 for you: +20 heat, capped at chaleur_depart (§3.1)
+  ---
+  duration_ms: 1.400649
+  type: 'test'
+  ...
+# Subtest: return: duo pace 1.4 m/s (Shift does nothing), he follows you; his time drops twice as fast in the wind (§3.2, §6.6)
+ok 35 - return: duo pace 1.4 m/s (Shift does nothing), he follows you; his time drops twice as fast in the wind (§3.2, §6.6)
+  ---
+  duration_ms: 2.270383
+  type: 'test'
+  ...
+# Subtest: victory: the duo enters the 6 m radius of the refuge door; alone it does nothing (§6.6, case 13)
+ok 36 - victory: the duo enters the 6 m radius of the refuge door; alone it does nothing (§6.6, case 13)
+  ---
+  duration_ms: 19.124843
+  type: 'test'
+  ...
+# Subtest: defeats after 3:00: heat at zero -> "cold", his time at zero -> "too_late" (§6.7)
+ok 37 - defeats after 3:00: heat at zero -> "cold", his time at zero -> "too_late" (§6.7)
+  ---
+  duration_ms: 46.744331
+  type: 'test'
+  ...
+# Subtest: floor before 3:00: heat never under 5, his time never under 20 s, each use logged (§3.3)
+ok 38 - floor before 3:00: heat never under 5, his time never under 20 s, each use logged (§3.3)
+  ---
+  duration_ms: 2.103842
+  type: 'test'
+  ...
+# Subtest: no end before 3:00 whatever the play: standing still, calling in a loop, running on a breach (§6.7)
+ok 39 - no end before 3:00 whatever the play: standing still, calling in a loop, running on a breach (§6.7)
+  ---
+  duration_ms: 83.465006
+  type: 'test'
+  ...
+# Subtest: events of §7.1: decisions at each arrival on the way out, clues once, wind at each entry, the light and the markers on the way back
+ok 40 - events of §7.1: decisions at each arrival on the way out, clues once, wind at each entry, the light and the markers on the way back
+  ---
+  duration_ms: 40.044229
+  type: 'test'
+  ...
+# Subtest: dead time: longest interval between game events, from the start, up to the end; terrain leaves the weather out
+ok 41 - dead time: longest interval between game events, from the start, up to the end; terrain leaves the weather out
+  ---
+  duration_ms: 0.254913
+  type: 'test'
+  ...
+# Subtest: quit: the voluntary stop ends the game at once, outcome "stopped" (§6.7, §9.5)
+ok 42 - quit: the voluntary stop ends the game at once, outcome "stopped" (§6.7, §9.5)
+  ---
+  duration_ms: 0.89679
+  type: 'test'
+  ...
+# Subtest: listeners: an exception never breaks a step and never changes the journal
+ok 43 - listeners: an exception never breaks a step and never changes the journal
+  ---
+  duration_ms: 86.068155
+  type: 'test'
+  ...
+# Subtest: determinism: same seed and same inputs give the same journal, byte for byte; another seed gives another game
+ok 44 - determinism: same seed and same inputs give the same journal, byte for byte; another seed gives another game
+  ---
+  duration_ms: 393.97115
+  type: 'test'
+  ...
+# Subtest: case 17: a slow or fast frame never changes the simulation (fixed step, createStepper)
+ok 45 - case 17: a slow or fast frame never changes the simulation (fixed step, createStepper)
+  ---
+  duration_ms: 37.969926
+  type: 'test'
+  ...
+# Subtest: world: the fork is mirrored around the vertical of K (x becomes -8 - x) for the places marked miroir only
+ok 46 - world: the fork is mirrored around the vertical of K (x becomes -8 - x) for the places marked miroir only
+  ---
+  duration_ms: 1.559322
+  type: 'test'
+  ...
+# Subtest: world: route lengths of §6 are computed from the coordinates (crest 59.7 m, valley 94.5 m, trail 89.3 m, rocks 61.7 m)
+ok 47 - world: route lengths of §6 are computed from the coordinates (crest 59.7 m, valley 94.5 m, trail 89.3 m, rocks 61.7 m)
+  ---
+  duration_ms: 1.835287
+  type: 'test'
+  ...
+# Subtest: world: walkable zone = corridors, places and the bowl, inside the map (§2.2)
+ok 48 - world: walkable zone = corridors, places and the bowl, inside the map (§2.2)
+  ---
+  duration_ms: 0.770069
+  type: 'test'
+  ...
+# Subtest: world: the ravine is crossed only on the bridge (while intact) and on the rocks (§2.2, §6.3)
+ok 49 - world: the ravine is crossed only on the bridge (while intact) and on the rocks (§2.2, §6.3)
+  ---
+  duration_ms: 0.149172
+  type: 'test'
+  ...
+# Subtest: world: the descent and the places of the return stage exist only during the return (§2.2)
+ok 50 - world: the descent and the places of the return stage exist only during the return (§2.2)
+  ---
+  duration_ms: 0.967088
+  type: 'test'
+  ...
+# Subtest: world: exposure is the one of the nearest corridor; the bowl and the places outside corridors are "normal" (§2.2)
+ok 51 - world: exposure is the one of the nearest corridor; the bowl and the places outside corridors are "normal" (§2.2)
+  ---
+  duration_ms: 0.334235
+  type: 'test'
+  ...
+# Subtest: world: soft wall, the player slides along the limit or stays, never leaves the walkable zone
+ok 52 - world: soft wall, the player slides along the limit or stays, never leaves the walkable zone
+  ---
+  duration_ms: 10.936368
+  type: 'test'
+  ...
+# Subtest: weather: levels on the game clock, gusts at the storm level only, tracks fading over 20 s (§5)
+ok 53 - weather: levels on the game clock, gusts at the storm level only, tracks fading over 20 s (§5)
+  ---
+  duration_ms: 0.332677
+  type: 'test'
+  ...
+# Subtest: §6.7: the fastest possible victory, by distances and speeds alone, is 3:44, after 3:00 (no waiting involved)
+ok 54 - §6.7: the fastest possible victory, by distances and speeds alone, is 3:44, after 3:00 (no waiting involved)
+  ---
+  duration_ms: 0.417702
+  type: 'test'
+  ...
+# Subtest: csv: parses header, quotes and empty cells
+ok 55 - csv: parses header, quotes and empty cells
+  ---
+  duration_ms: 8.503065
+  type: 'test'
+  ...
+# Subtest: data: the seven b1_*.csv tables are embedded and typed
+ok 56 - data: the seven b1_*.csv tables are embedded and typed
+  ---
+  duration_ms: 0.344295
+  type: 'test'
+  ...
+# Subtest: data: accessors fail fast, the bots fall back on profile "tous"
+ok 57 - data: accessors fail fast, the bots fall back on profile "tous"
+  ---
+  duration_ms: 0.4564
+  type: 'test'
+  ...
+# Subtest: data: broken tables are refused
+ok 58 - data: broken tables are refused
+  ---
+  duration_ms: 2.845213
+  type: 'test'
+  ...
+# Subtest: data: game/data copies match docs/design/data (source of truth) when the docs are present
+ok 59 - data: game/data copies match docs/design/data (source of truth) when the docs are present
+  ---
+  duration_ms: 0.523103
+  type: 'test'
+  ...
+# Subtest: data: segment lengths of b1_troncons.csv agree with the coordinates of b1_lieux.csv (rounded to 0.1 m)
+ok 60 - data: segment lengths of b1_troncons.csv agree with the coordinates of b1_lieux.csv (rounded to 0.1 m)
+  ---
+  duration_ms: 0.447701
+  type: 'test'
+  ...
+# Subtest: texts: no text of the game says "wait" ("attend...", B1_SPEC §7.2) and every on-screen text is short
+ok 61 - texts: no text of the game says "wait" ("attend...", B1_SPEC §7.2) and every on-screen text is short
+  ---
+  duration_ms: 0.28945
+  type: 'test'
+  ...
+# Subtest: texts: the frozen end form of the criterion B1 v1.2 is present, word for word (B1_SPEC §11)
+ok 62 - texts: the frozen end form of the criterion B1 v1.2 is present, word for word (B1_SPEC §11)
+  ---
+  duration_ms: 0.219851
+  type: 'test'
+  ...
+# Subtest: levers: withLevers changes only T and C (B1_SPEC §12.5), never the original data
+ok 63 - levers: withLevers changes only T and C (B1_SPEC §12.5), never the original data
+  ---
+  duration_ms: 0.702698
+  type: 'test'
+  ...
+# Subtest: zones (seed 7, way out, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+ok 64 - zones (seed 7, way out, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 200.460122
+  type: 'test'
+  ...
+# Subtest: zones (seed 7, return, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+ok 65 - zones (seed 7, return, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 126.856755
+  type: 'test'
+  ...
+# Subtest: zones (seed 7, way out, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+ok 66 - zones (seed 7, way out, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 106.31928
+  type: 'test'
+  ...
+# Subtest: zones (seed 7, return, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+ok 67 - zones (seed 7, return, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 147.345851
+  type: 'test'
+  ...
+# Subtest: zones (seed 2, way out, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+ok 68 - zones (seed 2, way out, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 87.205524
+  type: 'test'
+  ...
+# Subtest: zones (seed 2, return, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+ok 69 - zones (seed 2, return, bridge intact): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 91.270825
+  type: 'test'
+  ...
+# Subtest: zones (seed 2, way out, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+ok 70 - zones (seed 2, way out, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 74.17516
+  type: 'test'
+  ...
+# Subtest: zones (seed 2, return, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+ok 71 - zones (seed 2, return, bridge fallen): the class of every sampled cell is the exposure the simulation charges there
+  ---
+  duration_ms: 87.621824
+  type: 'test'
+  ...
+# Subtest: zones: the bowl (combe) is walkable and "normal" for the view and for the simulation, beyond any corridor
+ok 72 - zones: the bowl (combe) is walkable and "normal" for the view and for the simulation, beyond any corridor
+  ---
+  duration_ms: 86.94219
+  type: 'test'
+  ...
+# Subtest: zones: wind streaks are only drawn in exposed cells, one list per exposed segment of b1_troncons.csv
+ok 73 - zones: wind streaks are only drawn in exposed cells, one list per exposed segment of b1_troncons.csv
+  ---
+  duration_ms: 157.441504
+  type: 'test'
+  ...
+# Subtest: zones: rocks line the sheltered segments and never stand on walkable ground that is not sheltered, in any state
+ok 74 - zones: rocks line the sheltered segments and never stand on walkable ground that is not sheltered, in any state
+  ---
+  duration_ms: 6.231263
+  type: 'test'
+  ...
+# Subtest: relief: walkable vertices are flat (the edge of the slopes is the simulation edge), the ravine is sunk, the bridge is a gap
+ok 75 - relief: walkable vertices are flat (the edge of the slopes is the simulation edge), the ravine is sunk, the bridge is a gap
+  ---
+  duration_ms: 82.549933
+  type: 'test'
+  ...
+# Subtest: the checker itself: detects each forbidden API, ignores comments and property names
+ok 76 - the checker itself: detects each forbidden API, ignores comments and property names
+  ---
+  duration_ms: 4.262195
+  type: 'test'
+  ...
+# Subtest: src/sim/ is not empty (the guard would otherwise pass for nothing)
+ok 77 - src/sim/ is not empty (the guard would otherwise pass for nothing)
+  ---
+  duration_ms: 0.281431
+  type: 'test'
+  ...
+# Subtest: src/sim/ uses no forbidden API (NORMES_CODE.md section 5): no clock, no randomness outside rng.js, no DOM, no three
+ok 78 - src/sim/ uses no forbidden API (NORMES_CODE.md section 5): no clock, no randomness outside rng.js, no DOM, no three
+  ---
+  duration_ms: 18.050335
+  type: 'test'
+  ...
+# Subtest: formats: M:SS, rounded up for the counters, rounded down for the minute, whole heat, template slots
+ok 79 - formats: M:SS, rounded up for the counters, rounded down for the minute, whole heat, template slots
+  ---
+  duration_ms: 2.131662
+  type: 'test'
+  ...
+# Subtest: guidance: every row of the §9.3 table, way out then return, with the objective, the marker and the arrow
+ok 80 - guidance: every row of the §9.3 table, way out then return, with the objective, the marker and the arrow
+  ---
+  duration_ms: 7.751287
+  type: 'test'
+  ...
+# Subtest: guidance: case not covered by §9.3 (stage 5, seen, not dug out, farther than 2.5 m): "Il est là !" up to 5 m, then the bowl text
+ok 81 - guidance: case not covered by §9.3 (stage 5, seen, not dug out, farther than 2.5 m): "Il est là !" up to 5 m, then the bowl text
+  ---
+  duration_ms: 1.328935
+  type: 'test'
+  ...
+# Subtest: guidance: alerts of the counter (under alerte_randonneur) and of the heat (under alerte_chaleur); marker never on him
+ok 82 - guidance: alerts of the counter (under alerte_randonneur) and of the heat (under alerte_chaleur); marker never on him
+  ---
+  duration_ms: 0.723677
+  type: 'test'
+  ...
+# Subtest: guidance over whole bot games: one known sentence at every tick, the marker is F or R and never the hiker
+ok 83 - guidance over whole bot games: one known sentence at every tick, the marker is F or R and never the hiker
+  ---
+  duration_ms: 359.31814
+  type: 'test'
+  ...
+# Subtest: invites: shown invite_duree seconds after their event, "Ohé !" during the call, the wind once, the fall then the gully
+ok 84 - invites: shown invite_duree seconds after their event, "Ohé !" during the call, the wind once, the fall then the gully
+  ---
+  duration_ms: 2.043316
+  type: 'test'
+  ...
+# Subtest: invites over a whole prudent game: only texts of b1_textes.csv, and every clue of the trail is announced
+ok 85 - invites over a whole prudent game: only texts of b1_textes.csv, and every clue of the trail is announced
+  ---
+  duration_ms: 47.384268
+  type: 'test'
+  ...
+# Subtest: session: issues, answers and a new record as the criterion and b1_textes.csv give them
+ok 86 - session: issues, answers and a new record as the criterion and b1_textes.csv give them
+  ---
+  duration_ms: 1.832897
+  type: 'test'
+  ...
+# Subtest: line: the example of the criterion, character by character
+ok 87 - line: the example of the criterion, character by character
+  ---
+  duration_ms: 0.671237
+  type: 'test'
+  ...
+# Subtest: line: absent while one of the four answers is missing (the free sentence is optional)
+ok 88 - line: absent while one of the four answers is missing (the free sentence is optional)
+  ---
+  duration_ms: 0.236714
+  type: 'test'
+  ...
+# Subtest: line: one game, the free sentence only if not empty, line breaks become spaces
+ok 89 - line: one game, the free sentence only if not empty, line breaks become spaces
+  ---
+  duration_ms: 0.338192
+  type: 'test'
+  ...
+# Subtest: line: two and three games, P1 then the last one, plural, cumulated time = sum of the shown minutes, both sentences
+ok 90 - line: two and three games, P1 then the last one, plural, cumulated time = sum of the shown minutes, both sentences
+  ---
+  duration_ms: 0.34649
+  type: 'test'
+  ...
+# Subtest: storage text: serialize then parse gives the same session; anything malformed is refused, never thrown
+ok 91 - storage text: serialize then parse gives the same session; anything malformed is refused, never thrown
+  ---
+  duration_ms: 1.270739
+  type: 'test'
+  ...
+# Subtest: store: blocked, empty or throwing storage never breaks the game (case 4); a working one keeps the session (cases 3 and 5)
+ok 92 - store: blocked, empty or throwing storage never breaks the game (case 4); a working one keeps the session (cases 3 and 5)
+  ---
+  duration_ms: 0.489341
+  type: 'test'
+  ...
+# Subtest: A2: the simulation parser still throws on a malformed address (the limit that src/ui/url.js guards)
+ok 93 - A2: the simulation parser still throws on a malformed address (the limit that src/ui/url.js guards)
+  ---
+  duration_ms: 1.459512
+  type: 'test'
+  ...
+# Subtest: A2: safeQuery never throws; an undecodable pair is left out, the others are kept, the first value wins
+ok 94 - A2: safeQuery never throws; an undecodable pair is left out, the others are kept, the first value wins
+  ---
+  duration_ms: 1.359027
+  type: 'test'
+  ...
+# Subtest: A2: isTestMode reads ?test=1 even next to a malformed pair, and only the exact value 1
+ok 95 - A2: isTestMode reads ?test=1 even next to a malformed pair, and only the exact value 1
+  ---
+  duration_ms: 0.351062
+  type: 'test'
+  ...
+# Subtest: A2 and case 18: drawSeed never throws; a malformed address gives a random seed in [graine_min, graine_max]
+ok 96 - A2 and case 18: drawSeed never throws; a malformed address gives a random seed in [graine_min, graine_max]
+  ---
+  duration_ms: 0.760551
+  type: 'test'
+  ...
+# Subtest: A2: main.js reads the address only through src/ui/url.js; the test hooks exist only in test mode
+ok 97 - A2: main.js reads the address only through src/ui/url.js; the test hooks exist only in test mode
+  ---
+  duration_ms: 2.530676
+  type: 'test'
+  ...
+1..97
+# tests 97
+# suites 0
+# pass 97
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2542.79347
+
+> derniere-position@0.1.0 test:b1
+> node scripts/gen-data.mjs && node --test "tests/b1/*.test.js"
+
+generated src/data/generated.js (7 CSV files)
+TAP version 13
+# Les automates mesurent la difficulté et le rythme, pas l'amusement.
+# Graines 1 à 20
+# prudent   victoires 20/20 | durée 4:26 / 4:44 / 5:15 | temps mort 15,7 s ; hors rafales et paliers 18,9 s ; au retour 18,9 s | plancher 0 | distance 473 m (en courant 9 %, dans 16 parties) | trouvé 20/20 | issues victoire 20
+#           choix : étape 1 crête 13, vallon 7 | étape 3 pont 11, rochers 9 | thermos pour lui 4, pour vous 16 | bonnet (retour) pont 15, rochers 5 | fanion (retour) crête 13, vallon 7
+#           seuils : tenus
+# imprudent victoires 0/20 | durée 3:26 / 3:40 / 3:47 | temps mort 16,0 s ; hors rafales et paliers 17,2 s ; au retour 17,2 s | plancher 0 | distance 399 m (en courant 53 %, dans 20 parties) | trouvé 20/20 | issues froid 20
+#           seuils : tenus
+# passif    victoires 0/20 | durée 4:31 / 5:40 / 6:45 | temps mort 16,0 s ; hors rafales et paliers 279,1 s ; au retour 17,4 s | plancher 0 | distance 623 m (en courant 0 %, dans 0 parties) | trouvé 18/20 | issues froid 19, trop_tard 1
+#           seuils : tenus
+# Graines 21 à 40
+# prudent   victoires 20/20 | durée 4:10 / 4:38 / 5:11 | temps mort 15,8 s ; hors rafales et paliers 18,9 s ; au retour 18,9 s | plancher 0 | distance 462 m (en courant 8 %, dans 14 parties) | trouvé 20/20 | issues victoire 20
+#           choix : étape 1 crête 14, vallon 6 | étape 3 pont 12, rochers 8 | thermos pour lui 3, pour vous 17 | bonnet (retour) pont 15, rochers 5 | fanion (retour) crête 16, vallon 4
+#           seuils : tenus
+# imprudent victoires 2/20 | durée 3:25 / 3:38 / 3:45 | temps mort 15,4 s ; hors rafales et paliers 17,2 s ; au retour 17,2 s | plancher 0 | distance 395 m (en courant 54 %, dans 20 parties) | trouvé 20/20 | issues froid 18, victoire 2
+#           seuils : tenus
+# passif    victoires 1/20 | durée 4:48 / 5:49 / 6:41 | temps mort 16,0 s ; hors rafales et paliers 311,7 s ; au retour 17,2 s | plancher 0 | distance 650 m (en courant 0 %, dans 0 parties) | trouvé 17/20 | issues froid 16, trop_tard 3, victoire 1
+#           seuils : tenus
+# Graines 1001 à 2000 (robustesse de la base)
+# Subtest: lots 1-20 and 21-40: the three profiles meet every threshold of b1_automates.csv (§12.1)
+ok 1 - lots 1-20 and 21-40: the three profiles meet every threshold of b1_automates.csv (§12.1)
+  ---
+  duration_ms: 1194.382738
+  type: 'test'
+  ...
+# prudent   victoires 1000/1000 | durée 4:01 / 4:44 / 5:30 | temps mort 16,0 s ; hors rafales et paliers 18,9 s ; au retour 18,9 s | plancher 0 | distance 470 m (en courant 8 %, dans 676 parties) | trouvé 1000/1000 | issues victoire 1000
+#           choix : étape 1 crête 682, vallon 318 | étape 3 pont 642, rochers 358 | thermos pour lui 160, pour vous 840 | bonnet (retour) pont 755, rochers 245 | fanion (retour) crête 658, vallon 342
+#           modèle : victoires 1000/1000, durée 4:09 / 4:43 / 5:27, distance 471 m ; écart de distance -1 m (-0,3 %)
+# imprudent victoires 2/1000 | durée 3:26 / 3:39 / 3:52 | temps mort 16,0 s ; hors rafales et paliers 17,2 s ; au retour 17,2 s | plancher 0 | distance 397 m (en courant 53 %, dans 1000 parties) | trouvé 1000/1000 | issues froid 998, victoire 2
+#           modèle : victoires 0/1000, durée 3:26 / 3:36 / 3:47, distance 393 m ; écart de distance 4 m (1,1 %)
+# passif    victoires 23/1000 | durée 4:05 / 5:42 / 6:47 | temps mort 16,0 s ; hors rafales et paliers 320,6 s ; au retour 18,1 s | plancher 0 | distance 632 m (en courant 0 %, dans 0 parties) | trouvé 808/1000 | issues froid 863, trop_tard 114, victoire 23
+#           modèle : victoires 22/1000, durée 4:08 / 5:39 / 6:47, distance 626 m ; écart de distance 6 m (0,9 %)
+# Subtest: robustness of the base version on seeds 1001-2000, compared with the design model (§12.1, §12.4)
+ok 2 - robustness of the base version on seeds 1001-2000, compared with the design model (§12.1, §12.4)
+  ---
+  duration_ms: 12784.722267
+  type: 'test'
+  ...
+# base T 1,00 / C 1,00 : tient (robustesse 1000 / 2 / 23 sur 1000)
+# difficulte : cible T 1,25 / C 0,75
+#   T 1,25 / C 0,75 : ne tient pas (imprudent 1-20 : victoires (15/20))
+#   T 1,25 / C 0,76 : ne tient pas (imprudent 1-20 : victoires (15/20))
+#   T 1,25 / C 0,77 : ne tient pas (imprudent 1-20 : victoires (14/20))
+#   T 1,25 / C 0,78 : ne tient pas (imprudent 1-20 : victoires (10/20))
+#   T 1,25 / C 0,79 : ne tient pas (imprudent 1-20 : victoires (10/20))
+#   T 1,25 / C 0,80 : ne tient pas (imprudent 1-20 : victoires (10/20))
+#   T 1,25 / C 0,81 : ne tient pas (imprudent 1-20 : victoires (6/20))
+#   T 1,25 / C 0,82 : ne tient pas (imprudent 1-20 : victoires (5/20))
+#   T 1,25 / C 0,83 : ne tient pas (imprudent 1-20 : victoires (5/20))
+#   T 1,25 / C 0,84 : ne tient pas (imprudent 1-20 : victoires (5/20))
+#   T 1,25 / C 0,85 : ne tient pas (imprudent 1-20 : victoires (5/20))
+#   T 1,25 / C 0,86 : ne tient pas (imprudent 1-20 : victoires (5/20))
+#   T 1,25 / C 0,87 : ne tient pas (imprudent 1-20 : victoires (5/20))
+#   T 1,25 / C 0,88 : ne tient pas (imprudent 1-20 : victoires (4/20))
+#   T 1,25 / C 0,89 : ne tient pas (imprudent 1-20 : victoires (4/20))
+#   T 1,25 / C 0,90 : ne tient pas (imprudent 1-20 : victoires (4/20))
+#   T 1,25 / C 0,91 : ne tient pas (imprudent 1-20 : victoires (3/20))
+#   T 1,25 / C 0,92 : ne tient pas (imprudent 21-40 : victoires (5/20))
+#   T 1,25 / C 0,93 : ne tient pas (imprudent 21-40 : victoires (5/20))
+#   T 1,25 / C 0,94 : ne tient pas (imprudent 21-40 : victoires (5/20))
+#   T 1,25 / C 0,95 : ne tient pas (imprudent 21-40 : victoires (5/20))
+#   T 1,25 / C 0,96 : ne tient pas (imprudent 21-40 : victoires (4/20))
+#   T 1,25 / C 0,97 : ne tient pas (imprudent 21-40 : victoires (4/20))
+#   T 1,25 / C 0,98 : ne tient pas (imprudent 21-40 : victoires (3/20))
+#   T 1,25 / C 0,99 : tient (robustesse 1000 / 16 / 24 sur 1000)
+#   paire retenue : T 1,25 / C 0,99 ; modèle versé T 1,25 / C 0,97 ; écart 0,02
+# tension : cible T 0,75 / C 1,25
+#   T 0,75 / C 1,25 : ne tient pas (prudent 1-20 : victoires (1/20))
+#   T 0,75 / C 1,24 : ne tient pas (prudent 1-20 : victoires (2/20))
+#   T 0,75 / C 1,23 : ne tient pas (prudent 1-20 : victoires (3/20))
+#   T 0,75 / C 1,22 : ne tient pas (prudent 1-20 : victoires (4/20))
+#   T 0,75 / C 1,21 : ne tient pas (prudent 1-20 : victoires (3/20))
+#   T 0,75 / C 1,20 : ne tient pas (prudent 1-20 : victoires (4/20))
+#   T 0,75 / C 1,19 : ne tient pas (prudent 1-20 : victoires (4/20))
+#   T 0,75 / C 1,18 : ne tient pas (prudent 1-20 : victoires (5/20))
+#   T 0,75 / C 1,17 : ne tient pas (prudent 1-20 : victoires (6/20))
+#   T 0,75 / C 1,16 : ne tient pas (prudent 1-20 : victoires (7/20))
+#   T 0,75 / C 1,15 : ne tient pas (prudent 1-20 : victoires (8/20))
+#   T 0,75 / C 1,14 : ne tient pas (prudent 1-20 : victoires (9/20))
+#   T 0,75 / C 1,13 : ne tient pas (prudent 1-20 : victoires (10/20))
+#   T 0,75 / C 1,12 : ne tient pas (prudent 1-20 : victoires (11/20))
+#   T 0,75 / C 1,11 : ne tient pas (prudent 1-20 : victoires (11/20))
+#   T 0,75 / C 1,10 : ne tient pas (prudent 1-20 : victoires (11/20))
+#   T 0,75 / C 1,09 : ne tient pas (prudent 1-20 : victoires (11/20))
+#   T 0,75 / C 1,08 : ne tient pas (prudent 1-20 : victoires (11/20))
+#   T 0,75 / C 1,07 : ne tient pas (prudent 1-20 : victoires (14/20))
+#   T 0,75 / C 1,06 : ne tient pas (prudent 1-20 : victoires (15/20))
+#   T 0,75 / C 1,05 : ne tient pas (prudent 1-20 : victoires (15/20))
+#   T 0,75 / C 1,04 : ne tient pas (prudent 1-20 : victoires (16/20))
+#   T 0,75 / C 1,03 : ne tient pas (prudent 1-20 : victoires (17/20))
+#   T 0,75 / C 1,02 : ne tient pas (prudent 1-20 : victoires (17/20))
+#   T 0,75 / C 1,01 : ne tient pas (prudent 1-20 : victoires (17/20))
+#   T 0,75 / C 1,00 : tient (robustesse 939 / 2 / 23 sur 1000)
+#   paire retenue : T 0,75 / C 1,00 ; modèle versé T 0,76 / C 1,00 ; écart 0,01
+# Subtest: §7.5 correction procedure (§12.5): the base holds, then the first pair that holds for each target
+ok 3 - §7.5 correction procedure (§12.5): the base holds, then the first pair that holds for each target
+  ---
+  duration_ms: 49142.246342
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63259.792236
+
+> derniere-position@0.1.0 test:e2e
+> node tests/e2e/b1-core.cjs && node tests/e2e/b1-game.cjs
+
+PASS  derniere-position-b1.html is at most 1.5 MiB (single weight limit, docs/tech/BUDGETS.md)  (657 KiB)
+PASS  File is self-contained: no external script, stylesheet, image or url()
+PASS  No alert, confirm or prompt call in the game sources
+PASS  No trace of ESTRAN in the built file
+PASS  Hooks hidden by default: window.__b1 is undefined without ?test=1
+PASS  Page shows the title of b1_textes.csv (accueil_titre)  (DERNIÈRE POSITION CONNUE)
+PASS  Case 18: ?seed= without ?test=1 is ignored, the seed (end form) is drawn in [graine_min, graine_max]  (Issue : arrêtée · Minute : 0:00 · Étape 1/6 · Graine 45751)
+PASS  No console error or warning, no page error
+PASS  No network request
+PASS  No dialog
+PASS  ?test=1&seed=N: the seed of the URL is used for tests
+PASS  Three bot profiles only, in the page
+PASS  Parity bundle / Node: prudent7 gives the same summary (outcome, minute, choices, dead times, distance)  (victory 290.87 s)
+PASS  A3, parity bundle / Node: prudent7 gives the same full telemetry (SHA-256 of the journal and samples)  (59 events, 292 samples, 37c1fbf1b126918d)
+PASS  Parity bundle / Node: imprudent7 gives the same summary (outcome, minute, choices, dead times, distance)  (defeat 224.37 s)
+PASS  A3, parity bundle / Node: imprudent7 gives the same full telemetry (SHA-256 of the journal and samples)  (50 events, 226 samples, 21a5f427864fc4e5)
+PASS  Parity bundle / Node: passif7 gives the same summary (outcome, minute, choices, dead times, distance)  (defeat 358.80 s)
+PASS  A3, parity bundle / Node: passif7 gives the same full telemetry (SHA-256 of the journal and samples)  (57 events, 360 samples, af18a4acd6693af7)
+PASS  Parity bundle / Node: prudent1059 gives the same summary (outcome, minute, choices, dead times, distance)  (victory 241.73 s)
+PASS  A3, parity bundle / Node: prudent1059 gives the same full telemetry (SHA-256 of the journal and samples)  (51 events, 243 samples, 48d6c13ce73cd162)
+PASS  No console error or warning on the test page
+
+21/21 checks passed
+PASS  A1: the built file contains "three.js authors" and "Permission is hereby granted"
+PASS  A1: the full MIT text of node_modules/three/LICENSE is in the licence block of the page, unchanged  (1079 characters)
+PASS  A1: the MIT notice of the bundled three.js code stays in the script (legal comment)
+PASS  File is at most 1.5 MiB  (657 KiB)
+PASS  Published page: window.__b1 is undefined without ?test=1
+PASS  Accueil: title, rule in 3 sentences, no-sound notice, keys and button, exactly as in b1_textes.csv
+PASS  Accueil: no HUD behind the start screen
+PASS  Game: objective shown (objectif_aller)
+PASS  Game: counter "Il tiendra encore M:SS" shown  (Il tiendra encore 5:57)
+PASS  Game: next action shown (action_depart at the refuge)
+PASS  Game: heat gauge "Votre chaleur" with its value, and "X : arrêter"
+PASS  X: stop question, O and N buttons (b1_textes.csv)
+PASS  Stop confirmed: end card "Partie arrêtée." without a reason
+PASS  Form: fields filled by the game (issue, minute, stage, seed)  (Issue : arrêtée · Minute : 0:01 · Étape 1/6 · Graine 81771)
+PASS  Case 18: ?seed= without ?test=1 is ignored, the seed is drawn in [graine_min, graine_max]  (81771)
+PASS  Form: the four questions, word for word from the T-044 criterion
+PASS  Form: the answers, word for word, in order (radio values and labels)
+PASS  Form: no answer preselected
+PASS  Form: definition of "fini" and the optional sentence, word for word
+PASS  Form: "La ligne à recopier apparaîtra..." while answers are missing; no line, no Rejouer
+PASS  Published page: no console error or warning, no page error
+PASS  Published page: no network request, no dialog
+PASS  A2: address "?%" does not block the page (start screen shown, no page error)
+PASS  A2: address "?%": hooks absent
+PASS  A2: address "?seed=%E0%A4%A" does not block the page (start screen shown, no page error)
+PASS  A2: address "?seed=%E0%A4%A": hooks absent
+PASS  A2: address "?test=1&seed=%E0%A4%A" does not block the page (start screen shown, no page error)
+PASS  A2: address "?test=1&seed=%E0%A4%A": hooks present (?test=1 readable) and seed drawn at random in [10000, 99999]  (85340)
+PASS  A2: address "?test=1&%=1&seed=7" does not block the page (start screen shown, no page error)
+PASS  A2: address "?test=1&%=1&seed=7": hooks present (?test=1 readable) and seed drawn at random in [10000, 99999]  (21355)
+PASS  Click on the start screen: the game runs (screen "jeu")
+PASS  HUD during the whole game: objective and next action always shown, equal to guidance()
+PASS  HUD: the objective becomes "Ramenez-le au refuge." after the thermos
+PASS  No shader compiled during play: the program count stays the same from the start to the end (prudent)  (13 -> 13)
+PASS  Prudent seed 7: victory, end screen shown
+PASS  End card: victory title and reason with his time and your heat  (Il lui restait 2:20, et à vous 20 de chaleur.)
+PASS  End card: "Minute : M:SS · Étape n/6"  (Minute : 4:50 · Étape 6/6)
+PASS  Form after the victory: fields filled by the game  (Issue : gagnée · Minute : 4:50 · Étape 6/6 · Graine 7)
+PASS  Three answers out of four: still no line
+PASS  Four answers: "Ligne à recopier :" and the line in the frozen format, character by character  (B1 v1.2 · P1 : gagnée · 4:50 · étape 6/6 · fini · oui / un peu / oui · graine 7 · séance : 1 partie, 4:50 « Trop de vent »)
+PASS  Line shown: "Copier la ligne" and "Rejouer" buttons
+PASS  Copy (clipboard allowed): "Copié. Collez-la dans la conversation." and the clipboard holds the line
+PASS  Rejouer: a new game starts at once, same session (two games)
+PASS  Second game stopped at once: fields of the second game  (Issue : arrêtée · Minute : 0:00 · Étape 1/6 · Graine 7)
+PASS  The same form after a stop as after the victory
+PASS  Second game: answers of the first are not carried over (no preselection)
+PASS  Two games: P1, then " · dernière : ...", then both sentences (« » when empty)  (B1 v1.2 · P1 : gagnée · 4:50 · étape 6/6 · fini · oui / un peu / oui · graine 7 · séance : 2 parties, 4:50 · dernière : arrêtée · 0:00 · étape 1/6 · autre · non / non / peut-être · graine 7 « Trop de vent » « »)
+PASS  Prudent run: no console error or warning, no page error, no network, no dialog
+PASS  Imprudent seed 2: defeat after a fall from the bridge, end screen shown  (defeat cold, falls 1)
+PASS  End card after the defeat: title and reason of its cause  (cold: Trop froid pour continuer : l'équipe vient vous chercher.)
+PASS  Form after the defeat: issue "perdue", minute and stage of the end  (Issue : perdue · Minute : 3:47 · Étape 6/6 · Graine 2)
+PASS  The same form after the defeat (questions, answers, no preselection)
+PASS  No shader compiled during play (imprudent: other side of the fork, bridge fallen, ravine)  (13 -> 13, falls 1)
+PASS  Imprudent run: no console error or warning, no page error
+PASS  X: stop question, game paused
+PASS  N: back to the game (or to the pause screen if the mouse cannot be locked again)
+PASS  The stop question did not move the game  (1234)
+PASS  Stop at tick 1234: minute 0:41 (1234 / 30 = 41.1 s, rounded down) on the end card  (Minute : 0:41 · Étape 1/6)
+PASS  Stop at tick 1234: the form says "arrêtée" and minute 0:41  (Issue : arrêtée · Minute : 0:41 · Étape 1/6 · Graine 7)
+PASS  Stop: the session record holds 41 s and the issue "arrêtée"
+PASS  Voluntary stop: no console error or warning
+PASS  Keyboard focus after the click: the game canvas has the focus
+PASS  Real keys (Z/W held 1.5 s, real time): the player walks north  (y = 1.73 m)
+PASS  Space: one call (Ohé !)
+PASS  Case 1: hidden page -> pause screen, the minute does not move  (64 -> 64)
+PASS  Pause screen texts (b1_textes.csv)
+PASS  Pause: the stop button opens the stop question
+PASS  Stop question opened from the pause: "non" goes back to the pause
+PASS  Click on the pause screen: the game goes on  (64 -> 78)
+PASS  Case 2: mouse released (pointer lock lost) -> pause screen
+PASS  Pause and focus scenarios: no console error or warning
+PASS  Case 4 (storage blocked): the form and the line work  (B1 v1.2 · P1 : arrêtée · 0:10 · étape 1/6 · pas compris · en partie / oui / non · graine 7 · séance : 1 partie, 0:10)
+PASS  Copy without clipboard permission: one of the two messages, line selected  (Copié. Collez-la dans la conversation.)
+PASS  Case 4: after a reload, start screen (no reopening without storage)
+PASS  Case 4: no console error or warning, no page error
+PASS  Case 3: the reopened page shows the reopening message and the form
+PASS  Case 3: issue "arrêtée", minute and stage recorded  (Issue : arrêtée · Minute : 0:30 · Étape 1/6 · Graine 7)
+PASS  Case 3: the line of the recorded session  (B1 v1.2 · P1 : arrêtée · 0:30 · étape 1/6 · ennuyé · non / non / non · graine 7 · séance : 1 partie, 0:30)
+PASS  Case 3: "Rejouer" after the reopening opens a new session
+PASS  Case 3: no console error or warning
+PASS  Case 5 set-up: second game ended by a defeat, form shown, not answered
+PASS  Case 5: the reopened form keeps the real issue "perdue" and the minute of the end  (Issue : perdue · Minute : 3:44 · Étape 6/6 · Graine 7)
+PASS  Case 5: the line of the recorded session (P1 and the last game, cumulated time)  (B1 v1.2 · P1 : gagnée · 4:50 · étape 6/6 · fini · oui / oui / oui · graine 7 · séance : 2 parties, 8:34 · dernière : perdue · 3:44 · étape 6/6 · trop dur · oui / oui / oui · graine 7 « » « »)
+PASS  Case 5: no console error or warning
+
+84/84 checks passed
+
+real	3m4.063s
+user	3m57.097s
+sys	0m6.912s
+exit=0

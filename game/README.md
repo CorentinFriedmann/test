@@ -2,22 +2,24 @@
 > déjà poussé sur la branche : `a235d493b92ff8a82790ab11e359a49bae49d137` (« T-043 : corrections du prototype P2 »).
 > Restauration : `git checkout a235d493b92ff8a82790ab11e359a49bae49d137 -- game/`. Aucun tag Git.
 
-# DERNIÈRE POSITION CONNUE : essai B1 (T-046, noyau de simulation et automates)
+# DERNIÈRE POSITION CONNUE : essai B1 (T-046 simulation et automates, T-047 prototype jouable)
 
 Jeu web 3D (three.js 0.187.0, esbuild 0.28.2, JavaScript ES2022). Dépôt autonome : tout est dans `game/`.
-Spécification : `docs/design/B1_SPEC.md` (v1.1) ; données : `docs/design/data/b1_*.csv` (source de vérité).
+Spécification : `docs/design/B1_SPEC.md` (v1.2) ; données : `docs/design/data/b1_*.csv` (source de vérité).
 
-**État** : T-046 livre la **simulation** et les **automates de test**. Le prototype jouable (rendu, HUD, guidage, formulaire de fin,
-stockage local) est **T-047** ; d'ici là, `src/main.js` et `src/index.template.html` sont une page **provisoire** (voir plus bas).
+**État** : T-046 livre la **simulation** et les **automates de test** ; T-047 livre le **prototype jouable** (rendu, HUD, guidage,
+formulaire de fin, stockage local) dans un fichier unique, `dist/derniere-position-b1.html` (produit par `npm run build`, non
+versionné). Le rendu et l'interface lisent la simulation sans jamais la modifier.
 
 ```
 npm ci             # dépendances exactes (package-lock.json)
-npm run all        # npm ci + lint + build + tests unitaires + automates B1 + scénario navigateur
+npm run all        # npm ci + lint + build + tests unitaires + automates B1 + scénarios navigateur
 npm run lint       # ESLint 10.14.0 (vraies erreurs seulement, aucune règle de style)
 npm run test:unit  # tests Node de la simulation (sans navigateur)
 npm run test:b1    # automates sur les graines 1-20, 21-40, robustesse 1001-2000, procédure de correction (environ 1 min)
 npm run b1:report  # même rapport chiffré, sans assertion (options : lots | graines 1001-2000 [T=1.25] [C=0.97] | correction)
-npm run test:e2e   # tests/e2e/b1-core.cjs sur dist/derniere-position-b1.html (après npm run build)
+npm run test:e2e   # tests/e2e/b1-core.cjs puis tests/e2e/b1-game.cjs sur dist/derniere-position-b1.html (après npm run build)
+npm run perf:load  # chargement à froid, méthode de T-041 (5 essais, rendu logiciel : indicatif) ; hors de npm run all
 npm run sync-data  # recopie les 7 docs/design/data/b1_*.csv dans data/ (ne jamais éditer data/ à la main)
 ```
 
@@ -57,12 +59,38 @@ robustesse, procédure de correction du §12.5), `worker.mjs` (parties en parall
 `automates.test.js` (assertions). Si un seuil tombe ou si le passif gagne plus de 10 %, la tâche revient au `game-designer` :
 les seuils ne sont jamais recalés ici.
 
-## Page provisoire (T-046 → T-047)
+## Prototype jouable (T-047)
 
-`src/main.js` affiche le titre et la graine tirée ; avec `?test=1`, il expose `window.__b1` (`play(profil, graine)`, `createSim`,
-`runBot`, `summarize`) pour `tests/e2e/b1-core.cjs` (même résultat dans le paquet qu'avec Node, fichier unique, pas de réseau).
-Elle n'importe pas three.js. `npm run build` écrit `dist/derniere-position-b1.html`. T-047 réécrit `main.js`, le gabarit, et crée
-`src/render/`, `src/ui/` et les scénarios Playwright du jeu complet.
+Ouvrir `dist/derniere-position-b1.html` dans un navigateur (aucune requête réseau, aucun son). Écrans : accueil, mission, pause,
+question d'arrêt, fin avec formulaire (identique après victoire, défaite et arrêt), réouverture d'une séance non répondue.
+
+Commandes : Z/W ou flèche haut (avancer), S ou flèche bas (reculer), Q/A ou flèche gauche, D ou flèche droite (pas de côté),
+souris (regarder ; verrouillage du pointeur après le clic de départ, sinon glisser avec le bouton enfoncé), Maj maintenue (courir),
+E (agir), Espace (appeler), 1 et 2 (thermos), X (arrêter : O pour confirmer, N ou Échap pour reprendre), Échap (pause si le
+pointeur n'est pas verrouillé). Les touches sont lues par position (`KeyboardEvent.code`) : AZERTY et QWERTY marchent.
+
+| Fichier | Rôle |
+|---|---|
+| `main.js` | Écrans, boucle d'images (pas fixe de 30 Hz par `createStepper`, interpolation de la pose), verrouillage du pointeur, pause sur perte de focus, arrêt volontaire, fin, séance, crochets de test |
+| `render/scene.js` | Vue three.js : relief, teinte des zones, rochers, indices et randonneur, traces, pont, ravin, refuge, jalons, neige, traînées de vent, brouillard et ciel par palier ; `compile()` au démarrage (aucun shader compilé en jeu) |
+| `render/zones.js` | Partie pure de la vue (sans three.js) : classes de zone et relief calculés avec la géométrie de la simulation (`createWorld`, `b1_troncons.csv`, largeur des couloirs, combe), cellules des traînées, emplacements des rochers (critère A4) |
+| `render/look.js` | Constantes d'aspect (couleurs, intensités, tailles) : rendu seulement, aucune valeur d'équilibrage |
+| `ui/input.js` | Clavier (par `code`), souris, fronts des appuis par pas |
+| `ui/hud.js` | Objectif, compteur, chaleur, action suivante, invitations, repère et flèche de réponse, voile de rafale, rappel « X : arrêter » |
+| `ui/guidance.js` | Guidage pur du §9.3 (objectif, action, repère) et invitations ; testé sous Node |
+| `ui/form.js`, `ui/session.js` | Formulaire de fin (questions et réponses du critère T-044 mot pour mot), ligne à recopier au format figé, copie, séance et stockage local `dpc-b1-v1.2` (chaque accès dans un `try`/`catch` : jouable sans stockage) |
+| `ui/url.js` | Lecture de l'adresse qui ne lève jamais d'exception (critère A2) ; `?seed=` lu seulement avec `?test=1` (cas 18) |
+| `ui/format.js` | Minutes `M:SS`, chaleur affichée, gabarits de texte |
+
+Tous les textes affichés viennent de `data/b1_textes.csv`. Crochets de test : `window.__b1` **seulement avec `?test=1`** (`play`,
+`telemetryOf`, `state`, `guide`, `invites`, `setBot`, `setManual`, `advance`, `line`, `session`, `info`, `lookAt` : rendu seulement).
+
+Scénarios navigateur (Playwright et Chromium préinstallés : ne jamais lancer `playwright install`) :
+`tests/e2e/b1-core.cjs` (fichier unique, pas de réseau, crochets cachés, cas 18, mêmes parties et même télémétrie complète que sous
+Node : critère A3) et `tests/e2e/b1-game.cjs` (licence MIT complète : A1 ; adresses malformées : A2 ; partie prudente jusqu'à la
+victoire et au formulaire, partie imprudente jusqu'à la défaite, arrêt volontaire et minute exacte, focus clavier, pause, stockage
+bloqué, cas 3 et 5 de réouverture). Captures 1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`,
+`captures/b1-formulaire.png` (copiées depuis `captures/.tmp/`, que les scénarios réécrivent à chaque passage).
 
 ## Retiré en T-046
 

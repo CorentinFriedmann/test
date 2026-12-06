@@ -1,9 +1,8 @@
 // Generates the embedded data, bundles src/main.js and inlines it in a single HTML file: dist/derniere-position-b1.html.
-// T-046: the provisional entry point does not import three.js yet (T-047 does); the MIT text of three.js is inserted only
-// where the template has the <!--LICENCE_THREE--> placeholder.
-// Licences (T-033, docs/legal/LICENCES.md section 5): the MIT notices of the bundled code stay in the file
-// (esbuild legalComments 'inline'), the full MIT text of three.js is inserted in the page, and the game shows it in
-// its "Crédits et licences" screen.
+// Licences (docs/legal/LICENCES.md section 5; T-047 criterion A1): the MIT notices of the bundled code stay in the file
+// (esbuild legalComments 'inline') and the full MIT text of three.js is inserted in the page, in the
+// <script type="text/plain" id="licence-three"> block of the template (placeholder <!--LICENCE_THREE-->). The build fails
+// if the template lost the placeholder: the file is never produced without the licence text.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -30,6 +29,9 @@ const result = await build({
 });
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const tpl = readFileSync(resolve(root, 'src/index.template.html'), 'utf8');
+for (const mark of ['<!--LICENCE_THREE-->', '<!--APP-->']) {
+  if (tpl.split(mark).length !== 2) throw new Error(`src/index.template.html must contain ${mark} exactly once`);
+}
 const licenceBlock = threeLicense.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const html = tpl
   .replace('<!--LICENCE_THREE-->', () => `\nthree.js (MIT)\n\n${licenceBlock}\n`)

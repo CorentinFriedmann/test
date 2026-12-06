@@ -40,3 +40,13 @@ test('src/sim/ uses no engine-dependent Math function (sin, cos, atan2, hypot, p
   }
   assert.deepEqual(problems, []);
 });
+
+test('A3 (T-047): util.js itself uses only Math functions that every engine computes exactly (sqrt, round, floor, abs, imul, min, max)', () => {
+  const allowed = new Set(['sqrt', 'round', 'floor', 'abs', 'imul', 'min', 'max', 'PI']);
+  const src = fs.readFileSync(path.join(SIM_DIR, 'util.js'), 'utf8').split('\n')
+    .map((line) => line.replace(/\/\/.*$/, '').replace(/\/\*.*?(\*\/|$)/g, '').replace(/^\s*\*.*$/, '')).join('\n');
+  const used = [...src.matchAll(/\bMath\s*\.\s*(\w+)/g)].map((m) => m[1]);
+  assert.ok(used.length > 0);
+  assert.deepEqual([...new Set(used)].filter((f) => !allowed.has(f)), [], 'Math functions outside the list');
+  assert.ok(!/\*\*/.test(src), 'no ** in util.js');
+});

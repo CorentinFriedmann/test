@@ -66,6 +66,13 @@ Notes :
 4. Test de non-régression `game/tests/e2e/p2.cjs` (lancé par `npm test`) : le fichier assemblé contient « three.js authors » et « Permission is hereby granted », ainsi que le texte complet de `LICENSE` ; l'écran de crédits les affiche.
 5. Pour Electron (Steam), non fait ici : fournir aussi un fichier `LICENSES` dans le paquet (voir section 6) et ajouter **Electron et Chromium** au registre si l'empaquetage est abordé (non vérifié, hors périmètre de T-033).
 
+**Application à l'essai B1 (T-047, 2026-12-06)** : fichier assemblé `game/dist/derniere-position-b1.html` (prototype jouable de « DERNIÈRE POSITION CONNUE », fichier unique, non versionné, produit par `npm run build`).
+
+1. Mêmes points 1 et 2 que ci-dessus : `legalComments: 'inline'` (commentaires `@license` et `SPDX-License-Identifier: MIT` de three.js conservés) et texte MIT complet de `game/node_modules/three/LICENSE` inséré dans `<script type="text/plain" id="licence-three">` à la place du repère `<!--LICENCE_THREE-->` du gabarit `game/src/index.template.html`. Le build échoue si le repère est absent ou répété, ou si `LICENSE` ne contient pas « three.js authors » et « Permission is hereby granted ».
+2. Test de non-régression `game/tests/e2e/b1-game.cjs` (section 1, lancé par `npm test` et donc par `npm run all`) : le fichier assemblé contient un bloc `licence-three` avec « three.js authors » et « Permission is hereby granted », le texte complet de `LICENSE` à l'identique, et l'avis `SPDX-License-Identifier: MIT` dans le code embarqué.
+3. Pas d'écran « Crédits et licences » dans l'essai B1 : la spécification B1 n'en prévoit pas et l'essai est privé (aucune distribution). Le texte MIT complet est dans le fichier livré, ce qui suffit à la condition MIT pour cette copie. Avant toute diffusion publique, ajouter un écran de crédits comme au point 3 ci-dessus.
+4. Aucun asset tiers (ni image, ni son, ni police, ni modèle) : le rendu n'utilise que des volumes simples et des textures calculées par le code.
+
 Reste à faire par un juriste : confirmer que ces mentions suffisent pour la vente (voir section 8).
 
 ## 6. Règles de distribution
@@ -151,5 +158,6 @@ En langage simple. C'est la seule partie qui vous concerne ; tout le reste est f
 
 | Date | Auteur | Changement |
 |---|---|---|
+| 2026-12-06 | gameplay-programmer | T-047 (critère A1) : texte MIT complet de three.js et avis SPDX dans `dist/derniere-position-b1.html`, test `tests/e2e/b1-game.cjs` ; pas d'écran de crédits dans l'essai privé B1 (section 5) |
 | 2026-11-25 | build-engineer | T-033 : avis et texte MIT de three.js conservés dans `dist/estran-p2.html`, écran « Crédits et licences », test de non-régression ; `dist/estran.html` devient `dist/estran-p2.html` |
 | 2026-11-25 | business-affairs | Création (T-024) : dépendances réelles, règles de distribution (non vérifiées, réseau fermé), IA générative, aide au propriétaire |

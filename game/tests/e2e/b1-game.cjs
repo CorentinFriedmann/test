@@ -1,0 +1,402 @@
+// Browser scenarios of the playable B1 prototype (T-047) on the built file dist/derniere-position-b1.html, in headless Chromium
+// (Playwright preinstalled: never run `playwright install`). Checks, criterion by criterion:
+// - A1: the full MIT text of three.js is in the file ("three.js authors", "Permission is hereby granted").
+// - A2: a malformed address never blocks the page (no page error), the seed is then drawn at random.
+// - Accueil, HUD (objective, next action, heat, "X : arrêter"), exact texts of b1_textes.csv; hooks absent without ?test=1;
+//   case 18 (?seed= ignored) read in the form; no network, no dialog, no console error.
+// - Prudent bot to the victory, then the end card and the form: frozen questions and answers (T-044 criterion), line in the
+//   frozen format, copy, "Rejouer" (same session, two games); imprudent bot to the defeat: the same form.
+// - Voluntary stop (X, N, X, O) and the exact minute; pause on hidden page (case 1) and released mouse (case 2); keyboard
+//   focus after a click; blocked storage (case 4); page closed during a game (case 3) and after the end (case 5).
+// - No shader compiled during play (program count stable from the start to the end of two games).
+// - Captures 1280x720 of the accueil, the game and the form in captures/.tmp/ (copied by hand to captures/ for the report).
+// Usage: node tests/e2e/b1-game.cjs (after npm run build).
+const { chromium, check, results, watch, base, file, root } = require('./harness.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const capDir = path.join(root, 'captures/.tmp');
+const VIEW = { width: 1280, height: 720 };
+// Frozen texts of the form, word for word from the T-044 criterion (docs/vision/CONCEPT_B_WEB.md §7.1): written here by hand
+// so that a change of the CSV cannot go unnoticed.
+const FROZEN = {
+  raison: "Pourquoi la partie s'est-elle arrêtée ?", raisonAnswers: ['fini', 'ennuyé', 'trop dur', 'pas compris', 'bug ou technique', 'autre'],
+  fini: "fini signifie que la partie s'est terminée d'elle-même (gagnée ou perdue).", phrase: 'En une phrase, si vous voulez :',
+  q1: 'Q1. Avez-vous compris quoi faire, sans aide ?', q1Answers: ['oui', 'en partie', 'non'],
+  q2: 'Q2. Vous êtes-vous senti pressé par le temps ou le froid ?', q2Answers: ['oui', 'un peu', 'non'],
+  q3: 'Q3. Envie de jouer une autre mission ?', q3Answers: ['oui', 'peut-être', 'non'],
+};
+// Every text of b1_textes.csv, read with the game's own loader.
+const T = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+  import { loadData } from './src/data/load.js';
+  const o = {};
+  for (const [k, v] of Object.entries(loadData().texts)) o[k] = v.text;
+  console.log(JSON.stringify(o));`], { cwd: root, encoding: 'utf8' }));
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const raf2 = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+// The only accepted console message: a performance note of the software GL driver about a pixel read that the game never
+// makes (Playwright screenshots, page closed while a frame is shown). Any other warning or error fails the scenario.
+const problems = (w) => w.problems.filter((p) => !/GL Driver Message .*GPU stall due to ReadPixels/.test(p));
+const screen = (page) => page.evaluate(() => window.__b1.screen());
+const text = (page, sel) => page.evaluate((s) => document.querySelector(s).textContent, sel);
+const shown = (page, sel) => page.isVisible(sel);
+
+/** Structure of the form as displayed: questions, answers, preselection, small texts. */
+const formShape = (page) => page.evaluate(() => {
+  const set = (k) => {
+    const f = document.getElementById(`form-${k}`);
+    const inputs = [...f.querySelectorAll('input[type=radio]')];
+    return { legend: f.querySelector('legend').textContent, answers: inputs.map((i) => i.value), labels: [...f.querySelectorAll('label.choice')].map((l) => l.textContent.trim()), checked: inputs.filter((i) => i.checked).length };
+  };
+  return {
+    title: document.getElementById('form-title').textContent, raison: set('raison'), q1: set('q1'), q2: set('q2'), q3: set('q3'),
+    fini: document.getElementById('form-fini').textContent, phrase: document.querySelector('label[for=form-phrase]').textContent,
+  };
+});
+
+async function answer(page, a) {
+  for (const k of ['raison', 'q1', 'q2', 'q3']) if (a[k]) await page.check(`input[name="form-${k}"][value="${a[k]}"]`);
+  if (a.phrase !== undefined) await page.fill('#form-phrase', a.phrase);
+}
+
+/**
+ * Starts a game on a test page: the test drives the ticks (manual mode, set before the click so that no real-time tick runs
+ * and the minute is exact), then the click on the start screen (the real path).
+ */
+async function startManual(page, bot) {
+  await page.evaluate((b) => { window.__b1.setManual(true); if (b) window.__b1.setBot(b); }, bot || null);
+  await page.click('#start');
+}
+
+/** Plays to the end in chunks, drawing frames between them; returns the program counts seen and the max chunk count. */
+async function playToEnd(page, chunk = 300, onChunk = null) {
+  const programs = new Set();
+  for (let i = 0; i < 200; i++) {
+    const st = await page.evaluate((n) => { window.__b1.advance(n); return window.__b1.state(); }, chunk);
+    await raf2(page);
+    programs.add((await page.evaluate(() => window.__b1.info())).programs);
+    if (onChunk) await onChunk(st);
+    if (st.outcome) break;
+  }
+  return programs;
+}
+
+(async () => {
+  fs.mkdirSync(capDir, { recursive: true });
+  // ---- 1. The file and the licence of three.js (criterion A1) ----
+  const html = fs.readFileSync(file, 'utf8');
+  const licence = fs.readFileSync(path.join(root, 'node_modules/three/LICENSE'), 'utf8').trim();
+  const block = (html.match(/<script type="text\/plain" id="licence-three">([\s\S]*?)<\/script>/) || [])[1] || '';
+  check('A1: the built file contains "three.js authors" and "Permission is hereby granted"', /three\.js authors/.test(html) && /Permission is hereby granted/.test(html));
+  check('A1: the full MIT text of node_modules/three/LICENSE is in the licence block of the page, unchanged', block.includes(licence), `${licence.length} characters`);
+  check('A1: the MIT notice of the bundled three.js code stays in the script (legal comment)', /SPDX-License-Identifier: MIT/.test(html) && /Three\.js Authors/i.test(html));
+  check('File is at most 1.5 MiB', fs.statSync(file).size <= 1.5 * 1048576, `${(fs.statSync(file).size / 1024).toFixed(0)} KiB`);
+
+  const browser = await chromium.launch();
+  try {
+    // ---- 2. Published page (no ?test=1): accueil, HUD, stop, form, case 18 ----
+    {
+      const page = await browser.newPage({ viewport: VIEW });
+      const w = watch(page);
+      await page.goto(base + '?seed=12345');
+      await page.waitForSelector('#accueil.on');
+      check('Published page: window.__b1 is undefined without ?test=1', await page.evaluate(() => typeof window.__b1 === 'undefined'));
+      const acc = await page.evaluate(() => [...document.querySelectorAll('#accueil [data-text]')].map((e) => e.textContent));
+      check('Accueil: title, rule in 3 sentences, no-sound notice, keys and button, exactly as in b1_textes.csv',
+        JSON.stringify(acc) === JSON.stringify([T.accueil_titre, T.accueil_regle, T.accueil_son, T.accueil_touches, T.accueil_bouton]));
+      check('Accueil: no HUD behind the start screen', await page.evaluate(() => document.getElementById('hud').classList.contains('off')));
+      await page.click('#start');
+      await page.waitForTimeout(400);
+      check('Game: objective shown (objectif_aller)', (await text(page, '#objective')) === T.objectif_aller && await shown(page, '#objective'));
+      check('Game: counter "Il tiendra encore M:SS" shown', /^Il tiendra encore \d+:\d\d$/.test(await text(page, '#counter')), await text(page, '#counter'));
+      check('Game: next action shown (action_depart at the refuge)', (await text(page, '#action')) === T.action_depart && await shown(page, '#action'));
+      check('Game: heat gauge "Votre chaleur" with its value, and "X : arrêter"', (await text(page, '#heat-label')) === T.jauge_chaleur
+        && /^\d+$/.test(await text(page, '#heat-num')) && (await text(page, '#stop-hint')) === T.rappel_arret && await shown(page, '#stop-hint'));
+      await page.keyboard.press('KeyX');
+      check('X: stop question, O and N buttons (b1_textes.csv)', await shown(page, '#arret') && (await text(page, '#arret .big')) === T.arret_question
+        && (await text(page, '#stop-yes')) === T.arret_oui && (await text(page, '#stop-no')) === T.arret_non);
+      await page.keyboard.press('KeyO');
+      await page.waitForSelector('#fin.on');
+      check('Stop confirmed: end card "Partie arrêtée." without a reason', (await text(page, '#card-title')) === T.fin_arret_titre && !(await shown(page, '#card-reason')));
+      const fields = await text(page, '#form-fields');
+      const m = fields.match(/^Issue : arrêtée · Minute : (\d+:\d\d) · Étape 1\/6 · Graine (\d+)$/);
+      check('Form: fields filled by the game (issue, minute, stage, seed)', !!m, fields);
+      const seed = m ? Number(m[2]) : NaN;
+      check('Case 18: ?seed= without ?test=1 is ignored, the seed is drawn in [graine_min, graine_max]', seed !== 12345 && seed >= 10000 && seed <= 99999, String(seed));
+      const shape = await formShape(page);
+      check('Form: the four questions, word for word from the T-044 criterion', shape.raison.legend === FROZEN.raison && shape.q1.legend === FROZEN.q1
+        && shape.q2.legend === FROZEN.q2 && shape.q3.legend === FROZEN.q3);
+      check('Form: the answers, word for word, in order (radio values and labels)', ['raison', 'q1', 'q2', 'q3'].every((k) => JSON.stringify(shape[k].answers) === JSON.stringify(FROZEN[`${k}Answers`])
+        && JSON.stringify(shape[k].labels) === JSON.stringify(FROZEN[`${k}Answers`])));
+      check('Form: no answer preselected', ['raison', 'q1', 'q2', 'q3'].every((k) => shape[k].checked === 0));
+      check('Form: definition of "fini" and the optional sentence, word for word', shape.fini === FROZEN.fini && shape.phrase === FROZEN.phrase);
+      check('Form: "La ligne à recopier apparaîtra..." while answers are missing; no line, no Rejouer', (await text(page, '#form-wait')) === T.form_attente
+        && await shown(page, '#form-wait') && !(await shown(page, '#form-line-block')) && !(await shown(page, '#form-replay')));
+      check('Published page: no console error or warning, no page error', problems(w).length === 0, problems(w).join(' | '));
+      check('Published page: no network request, no dialog', w.requests.length === 0 && w.dialogs.length === 0, [...w.requests, ...w.dialogs].join(' | '));
+      await page.close();
+    }
+
+    // ---- 3. Malformed addresses (criterion A2) ----
+    for (const q of ['?%', '?seed=%E0%A4%A', '?test=1&seed=%E0%A4%A', '?test=1&%=1&seed=7']) {
+      const page = await browser.newPage({ viewport: VIEW });
+      const w = watch(page);
+      await page.goto(base + q);
+      await page.waitForSelector('#accueil.on', { timeout: 15000 }).catch(() => {});
+      const ok = await page.evaluate(() => document.getElementById('accueil').classList.contains('on') && document.querySelector('#accueil h1').textContent !== '');
+      const test = q.includes('test=1');
+      const seed = await page.evaluate(() => (window.__b1 ? window.__b1.seed : null));
+      check(`A2: address "${q}" does not block the page (start screen shown, no page error)`, ok && problems(w).length === 0, problems(w).join(' | '));
+      if (test) check(`A2: address "${q}": hooks present (?test=1 readable) and seed drawn at random in [10000, 99999]`, seed !== null && seed >= 10000 && seed <= 99999, String(seed));
+      else check(`A2: address "${q}": hooks absent`, seed === null);
+      await page.close();
+    }
+
+    // ---- 4. Prudent bot to the victory, form, line, copy, Rejouer (same session) ----
+    let programsRef = null;
+    {
+      const ctx = await browser.newContext({ viewport: VIEW, permissions: ['clipboard-read', 'clipboard-write'] });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await raf2(page); await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(capDir, 'b1-accueil.png') });
+      await startManual(page, 'prudent');
+      check('Click on the start screen: the game runs (screen "jeu")', (await screen(page)) === 'jeu');
+      await raf2(page);
+      programsRef = (await page.evaluate(() => window.__b1.info())).programs;
+      // Capture of the game at the fork K (tracks splitting, orange clue, HUD).
+      await page.evaluate(() => { const b = window.__b1; while (b.state().player.y < 80 && !b.state().outcome) b.advance(1); });
+      await raf2(page); await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(capDir, 'b1-jeu.png') });
+      let hudOk = true, hudDetail = '', backSeen = false;
+      const programs = await playToEnd(page, 300, async (st) => {
+        if (st.outcome) return;
+        const dom = await page.evaluate(() => ({ o: document.getElementById('objective').textContent, a: document.getElementById('action').textContent, g: window.__b1.guide() }));
+        if (!(dom.o && dom.a && dom.o === dom.g.objective && dom.a === dom.g.action)) { hudOk = false; hudDetail = JSON.stringify(dom); }
+        if (dom.o === T.objectif_retour) backSeen = true;
+      });
+      check('HUD during the whole game: objective and next action always shown, equal to guidance()', hudOk, hudDetail);
+      check('HUD: the objective becomes "Ramenez-le au refuge." after the thermos', backSeen);
+      check('No shader compiled during play: the program count stays the same from the start to the end (prudent)', programs.size === 1 && programs.has(programsRef), `${programsRef} -> ${[...programs].join(',')}`);
+      const st = await page.evaluate(() => window.__b1.state());
+      check('Prudent seed 7: victory, end screen shown', st.outcome === 'victory' && (await screen(page)) === 'fin');
+      const minute = mmss(Math.floor(st.tick / 30));
+      const reason = T.fin_victoire_raison.replace('{temps}', mmss(Math.ceil(st.victimTime - 1e-6))).replace('{chaleur}', String(Math.ceil(st.heat - 1e-6)));
+      check('End card: victory title and reason with his time and your heat', (await text(page, '#card-title')) === T.fin_victoire_titre && (await text(page, '#card-reason')) === reason, reason);
+      check('End card: "Minute : M:SS · Étape n/6"', (await text(page, '#card-summary')) === `Minute : ${minute} · Étape 6/6`, await text(page, '#card-summary'));
+      check('Form after the victory: fields filled by the game', (await text(page, '#form-fields')) === `Issue : gagnée · Minute : ${minute} · Étape 6/6 · Graine 7`, await text(page, '#form-fields'));
+      const shapeVictory = await formShape(page);
+      await answer(page, { raison: 'fini', q1: 'oui', q2: 'un peu' });
+      check('Three answers out of four: still no line', !(await shown(page, '#form-line-block')) && await shown(page, '#form-wait'));
+      await answer(page, { q3: 'oui', phrase: 'Trop de\nvent ' });
+      const line1 = `B1 v1.2 · P1 : gagnée · ${minute} · étape 6/6 · fini · oui / un peu / oui · graine 7 · séance : 1 partie, ${minute} « Trop de vent »`;
+      check('Four answers: "Ligne à recopier :" and the line in the frozen format, character by character', (await text(page, '#form-line-title')) === T.form_ligne_titre
+        && (await page.inputValue('#form-line')) === line1 && !(await shown(page, '#form-wait')), await page.inputValue('#form-line'));
+      check('Line shown: "Copier la ligne" and "Rejouer" buttons', (await text(page, '#form-copy')) === T.form_copier && (await text(page, '#form-replay')) === T.form_rejouer && await shown(page, '#form-replay'));
+      await raf2(page);
+      await page.screenshot({ path: path.join(capDir, 'b1-formulaire.png') });
+      await page.click('#form-copy');
+      await page.waitForFunction(() => document.getElementById('form-copy-msg').textContent !== '');
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      check('Copy (clipboard allowed): "Copié. Collez-la dans la conversation." and the clipboard holds the line', (await text(page, '#form-copy-msg')) === T.form_copie_ok && copied === line1);
+      await page.click('#form-replay');
+      check('Rejouer: a new game starts at once, same session (two games)', (await screen(page)) === 'jeu' && (await page.evaluate(() => window.__b1.session().games.length)) === 2);
+      await page.keyboard.press('KeyX');
+      await page.keyboard.press('KeyO');
+      await page.waitForSelector('#fin.on');
+      check('Second game stopped at once: fields of the second game', (await text(page, '#form-fields')) === 'Issue : arrêtée · Minute : 0:00 · Étape 1/6 · Graine 7', await text(page, '#form-fields'));
+      const shapeStop = await formShape(page);
+      check('The same form after a stop as after the victory', JSON.stringify(shapeStop) === JSON.stringify(shapeVictory));
+      check('Second game: answers of the first are not carried over (no preselection)', ['raison', 'q1', 'q2', 'q3'].every((k) => shapeStop[k].checked === 0) && (await page.inputValue('#form-phrase')) === '');
+      await answer(page, { raison: 'autre', q1: 'non', q2: 'non', q3: 'peut-être' });
+      const line2 = `B1 v1.2 · P1 : gagnée · ${minute} · étape 6/6 · fini · oui / un peu / oui · graine 7 · séance : 2 parties, ${minute} · dernière : arrêtée · 0:00 · étape 1/6 · autre · non / non / peut-être · graine 7 « Trop de vent » « »`;
+      check('Two games: P1, then " · dernière : ...", then both sentences (« » when empty)', (await page.inputValue('#form-line')) === line2, await page.inputValue('#form-line'));
+      check('Prudent run: no console error or warning, no page error, no network, no dialog', problems(w).length === 0 && w.requests.length === 0 && w.dialogs.length === 0, [...problems(w), ...w.requests].join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 5. Imprudent bot to the defeat (seed 2: the good trail on the east, the bridge gives way): the same form ----
+    {
+      const page = await browser.newPage({ viewport: VIEW });
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=2');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, 'imprudent');
+      await raf2(page);
+      const p0 = (await page.evaluate(() => window.__b1.info())).programs;
+      const programs = await playToEnd(page, 240);
+      const st = await page.evaluate(() => window.__b1.state());
+      check('Imprudent seed 2: defeat after a fall from the bridge, end screen shown', st.outcome === 'defeat' && st.falls >= 1 && (await screen(page)) === 'fin', `${st.outcome} ${st.cause}, falls ${st.falls}`);
+      const title = st.cause === 'cold' ? T.fin_froid_titre : T.fin_trop_tard_titre;
+      const reason = st.cause === 'cold' ? T.fin_froid_raison : st.victim.seen ? T.fin_trop_tard_raison_retour : T.fin_trop_tard_raison_aller;
+      check('End card after the defeat: title and reason of its cause', (await text(page, '#card-title')) === title && (await text(page, '#card-reason')) === reason, `${st.cause}: ${title}`);
+      check('Form after the defeat: issue "perdue", minute and stage of the end', (await text(page, '#form-fields')) === `Issue : perdue · Minute : ${mmss(Math.floor(st.tick / 30))} · Étape ${st.stage}/6 · Graine 2`, await text(page, '#form-fields'));
+      const shape = await formShape(page);
+      check('The same form after the defeat (questions, answers, no preselection)', ['raison', 'q1', 'q2', 'q3'].every((k) => shape[k].legend === FROZEN[k] && JSON.stringify(shape[k].answers) === JSON.stringify(FROZEN[`${k}Answers`]) && shape[k].checked === 0));
+      check('No shader compiled during play (imprudent: other side of the fork, bridge fallen, ravine)', programs.size === 1 && programs.has(p0) && p0 === programsRef, `${p0} -> ${[...programs].join(',')}, falls ${st.falls}`);
+      check('Imprudent run: no console error or warning, no page error', problems(w).length === 0, problems(w).join(' | '));
+      await page.close();
+    }
+
+    // ---- 6. Voluntary stop and exact minute; pause (cases 1 and 2); keyboard focus after a click ----
+    {
+      const page = await browser.newPage({ viewport: VIEW });
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, null);
+      await page.evaluate(() => window.__b1.advance(1234));
+      const tickStop = await page.evaluate(() => window.__b1.state().tick);
+      await page.keyboard.press('KeyX');
+      check('X: stop question, game paused', (await screen(page)) === 'arret');
+      await page.keyboard.press('KeyN');
+      check('N: back to the game (or to the pause screen if the mouse cannot be locked again)', ['jeu', 'pause'].includes(await screen(page)));
+      check('The stop question did not move the game', (await page.evaluate(() => window.__b1.state().tick)) === tickStop, String(tickStop));
+      if ((await screen(page)) === 'pause') await page.click('#resume');
+      await page.keyboard.press('KeyX');
+      await page.keyboard.press('KeyO');
+      await page.waitForSelector('#fin.on');
+      check('Stop at tick 1234: minute 0:41 (1234 / 30 = 41.1 s, rounded down) on the end card', (await text(page, '#card-summary')) === 'Minute : 0:41 · Étape 1/6', await text(page, '#card-summary'));
+      check('Stop at tick 1234: the form says "arrêtée" and minute 0:41', (await text(page, '#form-fields')) === 'Issue : arrêtée · Minute : 0:41 · Étape 1/6 · Graine 7', await text(page, '#form-fields'));
+      check('Stop: the session record holds 41 s and the issue "arrêtée"', JSON.stringify(await page.evaluate(() => { const g = window.__b1.session().games[0]; return [g.minuteS, g.issue, g.ended]; })) === JSON.stringify([41, 'arrêtée', true]));
+      check('Voluntary stop: no console error or warning', problems(w).length === 0, problems(w).join(' | '));
+      await page.close();
+    }
+    {
+      const page = await browser.newPage({ viewport: VIEW });
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await page.click('#start');
+      check('Keyboard focus after the click: the game canvas has the focus', await page.evaluate(() => document.activeElement && document.activeElement.id === 'view'));
+      await page.keyboard.down('KeyW');
+      await page.waitForTimeout(1500);
+      await page.keyboard.up('KeyW');
+      const y = await page.evaluate(() => window.__b1.state().player.y);
+      check('Real keys (Z/W held 1.5 s, real time): the player walks north', y > 1, `y = ${y.toFixed(2)} m`);
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(200);
+      check('Space: one call (Ohé !)', (await page.evaluate(() => window.__b1.state().call.count)) === 1);
+      // Case 1: page hidden.
+      await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      const t0 = await page.evaluate(() => window.__b1.state().tick);
+      await page.waitForTimeout(700);
+      const t1 = await page.evaluate(() => window.__b1.state().tick);
+      check('Case 1: hidden page -> pause screen, the minute does not move', (await screen(page)) === 'pause' && t0 === t1, `${t0} -> ${t1}`);
+      check('Pause screen texts (b1_textes.csv)', (await text(page, '#pause .big')) === T.pause_titre && (await text(page, '#resume')) === T.pause_bouton && (await text(page, '#pause-stop')) === T.pause_arret);
+      await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
+      await page.click('#pause-stop');
+      check('Pause: the stop button opens the stop question', (await screen(page)) === 'arret');
+      await page.click('#stop-no');
+      check('Stop question opened from the pause: "non" goes back to the pause', (await screen(page)) === 'pause');
+      await page.click('#resume');
+      await page.waitForTimeout(500);
+      const t2 = await page.evaluate(() => window.__b1.state().tick);
+      check('Click on the pause screen: the game goes on', (await screen(page)) === 'jeu' && t2 > t1, `${t1} -> ${t2}`);
+      // Case 2: the mouse is released (Escape or another window).
+      const lock = await page.evaluate(() => window.__b1.lock());
+      if (lock.mode === 'lock') await page.evaluate(() => document.exitPointerLock());
+      else await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await page.waitForTimeout(300);
+      check(`Case 2: mouse released (${lock.mode === 'lock' ? 'pointer lock lost' : 'window blur, free look'}) -> pause screen`, (await screen(page)) === 'pause');
+      check('Pause and focus scenarios: no console error or warning', problems(w).length === 0, problems(w).join(' | '));
+      await page.close();
+    }
+
+    // ---- 7. Blocked storage (case 4): the game works, no reopening ----
+    {
+      const ctx = await browser.newContext({ viewport: VIEW });
+      await ctx.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+      });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, null);
+      await page.evaluate(() => window.__b1.advance(300));
+      await page.keyboard.press('KeyX');
+      await page.keyboard.press('KeyO');
+      await page.waitForSelector('#fin.on');
+      await answer(page, { raison: 'pas compris', q1: 'en partie', q2: 'oui', q3: 'non' });
+      check('Case 4 (storage blocked): the form and the line work', (await page.inputValue('#form-line')) === 'B1 v1.2 · P1 : arrêtée · 0:10 · étape 1/6 · pas compris · en partie / oui / non · graine 7 · séance : 1 partie, 0:10', await page.inputValue('#form-line'));
+      await page.click('#form-copy');
+      await page.waitForFunction(() => document.getElementById('form-copy-msg').textContent !== '');
+      const msg = await text(page, '#form-copy-msg');
+      const sel = await page.evaluate(() => { const a = document.getElementById('form-line'); return a.selectionStart === 0 && a.selectionEnd === a.value.length; });
+      check('Copy without clipboard permission: one of the two messages, line selected', (msg === T.form_copie_ok || msg === T.form_copie_bloquee) && sel, msg);
+      await page.reload();
+      await page.waitForFunction(() => window.__b1);
+      check('Case 4: after a reload, start screen (no reopening without storage)', (await screen(page)) === 'accueil');
+      check('Case 4: no console error or warning, no page error', problems(w).length === 0, problems(w).join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 8. Page closed during a game (case 3) ----
+    {
+      const ctx = await browser.newContext({ viewport: VIEW });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, null);
+      await page.evaluate(() => window.__b1.advance(905));
+      await page.close({ runBeforeUnload: true });
+      const page2 = await ctx.newPage();
+      const w2 = watch(page2);
+      await page2.goto(base + '?test=1&seed=7');
+      await page2.waitForFunction(() => window.__b1);
+      check('Case 3: the reopened page shows the reopening message and the form', (await screen(page2)) === 'reouverture' && (await text(page2, '#reopen')) === T.reouverture
+        && await shown(page2, '#reopen') && !(await shown(page2, '#card')));
+      check('Case 3: issue "arrêtée", minute and stage recorded', (await text(page2, '#form-fields')) === 'Issue : arrêtée · Minute : 0:30 · Étape 1/6 · Graine 7', await text(page2, '#form-fields'));
+      await answer(page2, { raison: 'ennuyé', q1: 'non', q2: 'non', q3: 'non' });
+      check('Case 3: the line of the recorded session', (await page2.inputValue('#form-line')) === 'B1 v1.2 · P1 : arrêtée · 0:30 · étape 1/6 · ennuyé · non / non / non · graine 7 · séance : 1 partie, 0:30', await page2.inputValue('#form-line'));
+      await page2.evaluate(() => window.__b1.setManual(true));
+      await page2.click('#form-replay');
+      const s = await page2.evaluate(() => window.__b1.session());
+      check('Case 3: "Rejouer" after the reopening opens a new session', (await screen(page2)) === 'jeu' && s.games.length === 1 && !s.reopened && s.pending);
+      check('Case 3: no console error or warning', problems(w).length === 0 && problems(w2).length === 0, [...problems(w), ...problems(w2)].join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 9. Page closed after the end, before the answers (case 5), in a session of two games ----
+    {
+      const ctx = await browser.newContext({ viewport: VIEW });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, 'prudent');
+      await page.evaluate(() => { const b = window.__b1; while (!b.state().outcome) b.advance(600); });
+      const st1 = await page.evaluate(() => window.__b1.state());
+      await answer(page, { raison: 'fini', q1: 'oui', q2: 'oui', q3: 'oui' });
+      await page.click('#form-replay');
+      await page.evaluate(() => { const b = window.__b1; b.setBot('imprudent'); while (!b.state().outcome) b.advance(600); });
+      const st2 = await page.evaluate(() => window.__b1.state());
+      check('Case 5 set-up: second game ended by a defeat, form shown, not answered', st2.outcome === 'defeat' && (await screen(page)) === 'fin');
+      await page.close({ runBeforeUnload: true });
+      const page2 = await ctx.newPage();
+      const w2 = watch(page2);
+      await page2.goto(base + '?test=1&seed=7');
+      await page2.waitForFunction(() => window.__b1);
+      const m1 = mmss(Math.floor(st1.tick / 30)), m2 = mmss(Math.floor(st2.tick / 30));
+      check('Case 5: the reopened form keeps the real issue "perdue" and the minute of the end', (await screen(page2)) === 'reouverture'
+        && (await text(page2, '#form-fields')) === `Issue : perdue · Minute : ${m2} · Étape ${st2.stage}/6 · Graine 7`, await text(page2, '#form-fields'));
+      await answer(page2, { raison: 'trop dur', q1: 'oui', q2: 'oui', q3: 'oui' });
+      const total = mmss(Math.floor(st1.tick / 30) + Math.floor(st2.tick / 30));
+      const expected = `B1 v1.2 · P1 : gagnée · ${m1} · étape 6/6 · fini · oui / oui / oui · graine 7 · séance : 2 parties, ${total} · dernière : perdue · ${m2} · étape ${st2.stage}/6 · trop dur · oui / oui / oui · graine 7 « » « »`;
+      check('Case 5: the line of the recorded session (P1 and the last game, cumulated time)', (await page2.inputValue('#form-line')) === expected, await page2.inputValue('#form-line'));
+      check('Case 5: no console error or warning', problems(w).length === 0 && problems(w2).length === 0, [...problems(w), ...problems(w2)].join(' | '));
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+  process.exit(failed.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
