@@ -16,7 +16,8 @@
 // - T-048, bottom of the ravine (seed 87138, fall alone): real keys Q (KeyA), D, forward looking east, each answered within
 //   2.5 s by a move or « Trop raide par là. »; the soft wall of the gully; forward to the bank: way out and stage 4; the eyes
 //   stay hauteur_yeux above the drawn ground; draw calls at the bottom; captures b1-ravin-*.png; rocks of the ravine on the
-//   crevasse (review C1); out by P, then north through the bottom (review B1). Storage: a browser holding
+//   crevasse (review C1) and every rock on the ground in the four states (Boss ruling); out by P, then north through the
+//   bottom (review B1). Storage: a browser holding
 //   the answered session of the previous version (key dpc-b1-v1.2) opens the accueil and starts a new session.
 // Usage: node tests/e2e/b1-game.cjs (after npm run build).
 const { chromium, check, results, watch, base, file, root } = require('./harness.cjs');
@@ -584,6 +585,8 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       check('T-048 (review C1): no rock of the ravine more than 0.3 m above the drawn ground, bridge intact and gone; the others not moved',
         rocks0.band <= 0.3 && rocks1.band <= 0.3 && rocks1.other === rocks0.other && rocks1.count === rocks0.count,
         `ravine ${rocks0.band.toFixed(3)} -> ${rocks1.band.toFixed(3)} m, elsewhere ${rocks0.other.toFixed(3)} -> ${rocks1.other.toFixed(3)} m, ${rocks1.count} rocks`);
+      check('T-048 (Boss ruling): way out, bridge intact then gone: every rock touches the drawn ground (none above it)', rocks0.above <= 0 && rocks1.above <= 0,
+        `highest rock bottom above the ground under it: ${rocks0.above.toFixed(3)} -> ${rocks1.above.toFixed(3)} m`);
       // Captures: the natural look of the player at the fall (heading north, pitch -0.08), then the framed views.
       await views([['naturel', 0, 20, -0.08, 'regard-naturel'], ['rive', 0, 20, 0.3, 'rive-visee'], ['autre', 0, -20, 0.3, 'autre-rive'], ['est', 20, 0, -0.25, 'est'], ['ouest', -20, 0, -0.25, 'ouest']]);
       // Real keys: each push answered within 2.5 s (75 ticks) by a move of 0.5 m or « Trop raide par là. » on screen.
@@ -716,6 +719,27 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       check('T-048 (review B1): no jump back, no jump (3 ticks at most a walking step each)', maxBack <= 1e-6 && maxJump <= 3 * 2 / 30 + 1e-6, `back ${maxBack.toFixed(4)} m, longest 3-tick move ${maxJump.toFixed(3)} m`);
       check('T-048 (review B1): no console error or warning, no network request', problems(w).length === 0 && w.requests.length === 0, [...problems(w), ...w.requests].join(' | '));
       await ctx.close();
+    }
+
+    // ---- 10c. Rocks on the return (T-048, Boss ruling): set down on the relief of the return, none above the drawn ground ----
+    {
+      // Seed 87138: the prudent bot walks over the bridge (it holds), the imprudent one falls; both reach the return. One context
+      // each (a game left open is stored: a second page of the same context would open on its form).
+      for (const [bot, label, falls] of [['prudent', 'bridge intact', 0], ['imprudent', 'bridge gone', 1]]) {
+        const ctx = await browser.newContext({ viewport: VIEW });
+        const page = await ctx.newPage();
+        const w = watch(page);
+        await page.goto(base + '?test=1&seed=87138');
+        await page.waitForFunction(() => window.__b1);
+        await startManual(page, bot);
+        const st = await page.evaluate(() => { const b = window.__b1; while (!b.state().back && !b.state().outcome) b.advance(1); return b.state(); });
+        await raf2(page); await raf2(page);
+        const r = (await page.evaluate(() => window.__b1.info())).rocks;
+        check(`T-048 (Boss ruling): return, ${label}: every rock touches the drawn ground (none above it)`, st.back && st.falls === falls && r.above <= 0 && r.band <= 0.3,
+          `t ${st.t.toFixed(1)} s; highest rock bottom above the ground under it ${r.above.toFixed(3)} m; ravine ${r.band.toFixed(3)} m; ${r.count} rocks`);
+        check(`T-048 (Boss ruling): return, ${label}: no console error or warning, no network request`, problems(w).length === 0 && w.requests.length === 0, [...problems(w), ...w.requests].join(' | '));
+        await ctx.close();
+      }
     }
 
     // ---- 11. Storage (T-048, test only): the answered session of the previous version, same key dpc-b1-v1.2 ----

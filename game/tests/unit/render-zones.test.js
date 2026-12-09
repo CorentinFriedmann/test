@@ -250,43 +250,47 @@ test('relief, bridge intact: unchanged by T-048 (no gully, the ravine as in T-04
   }
 });
 
-test('rocks (T-048 review, C1): set down on the relief of each state, none more than 0.3 m above the drawn ground in the ravine; unchanged while the bridge stands', (t) => {
+test('rocks (T-048: review C1, Boss ruling): set down on the relief of each state; none above the drawn ground in the four states; on the way out, as before', (t) => {
   // The view's own terrain grid (render/scene.js) and its own placement (vertexAt, rockPose); the shape of the instances.
   const shape = new DodecahedronGeometry(1, 0).attributes.position, m = new Matrix4(), v = new Vector3();
   const base = (y) => LOOK.slope * y;
-  /** Lowest point of the rock above the drawn ground under its centre (bottom of the instance). */
-  const lift = (r, q, hg) => {
+  /** centre: rock bottom (lowest vertex) above the drawn ground under its centre; above: above the highest ground under it. */
+  const measure = (r, q, hg) => {
     m.compose(new Vector3(r.x, q.h, -r.y), new Quaternion().setFromEuler(new Euler(q.rx, q.ry, 0)), new Vector3(q.sx, q.sy, q.sz));
-    let lo = Infinity;
-    for (let k = 0; k < shape.count; k++) lo = Math.min(lo, v.fromBufferAttribute(shape, k).applyMatrix4(m).y);
-    return lo - (base(r.y) + surfaceAt(hg, r.x, r.y));
+    const g0 = base(r.y) + surfaceAt(hg, r.x, r.y);
+    let lo = Infinity, top = g0;
+    for (let k = 0; k < shape.count; k++) {
+      v.fromBufferAttribute(shape, k).applyMatrix4(m);
+      lo = Math.min(lo, v.y); top = Math.max(top, base(-v.z) + surfaceAt(hg, v.x, -v.z));
+    }
+    return { centre: lo - g0, above: lo - top };
   };
   for (const seed of SEEDS) {
     const w = newSim(seed).world, M = LOOK.terrainMargin, step = LOOK.terrainStep, rc = w.rect;
     const grid = { x0: rc.xMin - M, y0: rc.yMin - M, step, nx: Math.round((rc.xMax - rc.xMin + 2 * M) / step) + 1, ny: Math.round((rc.yMax - rc.yMin + 2 * M) / step) + 1 };
     const spots = rockSpots(w, LOOK), inBand = spots.filter((r) => w.inBand(r.y)).length;
     assert.ok(inBand >= 20, `${inBand} rocks in the ravine band`);
-    const poses = {}, start = heightGrid(w, false, true, grid, LOOK, CORRIDOR);
+    const start = heightGrid(w, false, true, grid, LOOK, CORRIDOR);
+    const atStart = (r, hg) => { // the height of 5115c36: the ravine band on the relief of the state, the rest on that of the start
+      const [lo, hi] = r.low ? LOOK.rockLow : LOOK.rockHigh, sc = lo + (hi - lo) * r.h2, g = w.inBand(r.y) ? hg : start;
+      return base(r.y) + g.h[Math.round((r.y - grid.y0) / step) * grid.nx + Math.round((r.x - grid.x0) / step)] + sc * 0.25;
+    };
     for (const [back, intact] of [[false, true], [true, true], [false, false], [true, false]]) {
-      const hg = heightGrid(w, back, intact, grid, LOOK, CORRIDOR), key = `${back}${intact}`;
-      let band = -Infinity, other = -Infinity;
-      poses[key] = spots.map((r) => {
-        // As render/scene.js placeRocks: the ravine band on the relief of the state, the rest on that of the start of a game.
-        const q = rockPose(r, LOOK, base(r.y) + vertexAt(w.inBand(r.y) ? hg : start, r.x, r.y)), l = lift(r, q, hg);
-        if (w.inBand(r.y)) band = Math.max(band, l); else other = Math.max(other, l);
-        if (intact) { // T-047 placement (scene.js before T-048: once, on the relief of the start of a game), bit for bit
-          const [lo, hi] = r.low ? LOOK.rockLow : LOOK.rockHigh, sc = lo + (hi - lo) * r.h2;
-          assert.ok(q.h === base(r.y) + start.h[Math.round((r.y - grid.y0) / step) * grid.nx + Math.round((r.x - grid.x0) / step)] + sc * 0.25
-            && q.sx === sc * (0.9 + 0.5 * r.h1) && q.sy === sc * (0.6 + 0.4 * r.h2) && q.sz === sc && q.rx === r.h1 * 3 && q.ry === r.h2 * 6.28);
-        }
-        return q;
-      });
-      t.diagnostic(`seed ${seed} ${back ? 'retour' : 'aller'} ${intact ? 'pont intact' : 'pont effondré'}: highest rock bottom above the ground, ravine ${band.toFixed(3)} m, elsewhere ${other.toFixed(3)} m (rocks of T-047, not moved)`);
+      const hg = heightGrid(w, back, intact, grid, LOOK, CORRIDOR);
+      let band = -Infinity, other = -Infinity, above = -Infinity, moved = 0;
+      for (const r of spots) {
+        const q = rockPose(r, LOOK, base(r.y) + vertexAt(hg, r.x, r.y)), k = measure(r, q, hg);
+        if (w.inBand(r.y)) band = Math.max(band, k.centre); else other = Math.max(other, k.centre);
+        above = Math.max(above, k.above);
+        const [lo, hi] = r.low ? LOOK.rockLow : LOOK.rockHigh, sc = lo + (hi - lo) * r.h2;
+        assert.ok(q.sx === sc * (0.9 + 0.5 * r.h1) && q.sy === sc * (0.6 + 0.4 * r.h2) && q.sz === sc && q.rx === r.h1 * 3 && q.ry === r.h2 * 6.28, 'size, rotation unchanged');
+        if (!back) assert.equal(q.h, atStart(r, hg), `way out: height of 5115c36, bit for bit (${r.x}, ${r.y})`);
+        else if (q.h !== atStart(r, hg)) moved++;
+      }
+      t.diagnostic(`seed ${seed} ${back ? 'retour' : 'aller'} ${intact ? 'pont intact' : 'pont effondré'}: rock bottom above the ground under its centre, ravine ${band.toFixed(3)} m, elsewhere ${other.toFixed(3)} m; above the highest ground under it ${above.toFixed(3)} m; ${moved} rocks set down again`);
       assert.ok(band <= 0.3, `seed ${seed}, back ${back}, intact ${intact}: a rock of the ravine ${band.toFixed(3)} m above the drawn ground`);
+      assert.ok(above <= 0, `seed ${seed}, back ${back}, intact ${intact}: a rock touches the drawn ground nowhere (${above.toFixed(3)} m above it)`);
+      if (back) assert.ok(moved > 0, 'on the return, the rocks of the descent corridors are set down again');
     }
-    // Outside the ravine band the rocks never move; inside it, they move only once the bridge is gone.
-    spots.forEach((r, n) => {
-      for (const k of ['truetrue', ...(w.inBand(r.y) ? [] : ['falsefalse', 'truefalse'])]) assert.deepEqual(poses[k][n], poses.falsetrue[n], `rock ${n} (${k})`);
-    });
   }
 });

@@ -128,3 +128,22 @@ Contrôles de la Coordination : `git diff` est vide sur `docs/design`, `docs/vis
 - **Inventaire** : unitaires 118, `test:b1` 3, b1-core 21, b1-game 122. `npm run all` : code 0 ; sortie dans `NPM_ALL_T-048.txt`.
 - **Poids** : 676 260 octets. Appels de dessin au fond inchangés (12, 15, 5, 5) ; 13 programmes.
 - **Défaut trouvé hors périmètre, non traité (vient de T-047)** : au retour, le relief change autour des couloirs de descente, mais les rochers hors du ravin gardent leur pose de début de partie. Treize rochers flottent de 0,37 à 3,35 m au-dessus du sol, par exemple en (-1,3 ; 50,7) le long de T37 et en (12,0 ; 4,2) le long de T07.
+
+## Ajout autorisé par la Boss (arbitrage en fin de `ESSAI_B1.md`) : rochers suspendus hors du ravin
+
+> Texte rendu par `gameplay-programmer` le 2026-12-09, résumé par la Coordination.
+
+- **Correction** (`game/src/render/scene.js` seul ; `vertexAt` et `rockPose` de `zones.js` repris sans changement) :
+  - ligne 288 : chaque rocher est posé à `vertexHeight` sur le relief de l'état en cours ;
+  - ligne 271 : la pose est recalculée à chaque changement d'état ;
+  - seule la hauteur change. À l'aller, les poses sont identiques au bit près à `5115c36` (vérifié par test).
+- **Mesure** : point le plus bas du rocher moins le sol dessiné le plus haut sous lui.
+  - Avant : au retour, 8 rochers ne touchaient pas le sol, jusqu'à +1,75 m (+3,35 m mesuré sous leur centre).
+  - Après : -0,266 m au plus dans les quatre états ; 16 rochers reposés au retour.
+- **Choix de mesure, à valider par la Boss** : mesuré sous le centre seulement, un rocher en pente hors du ravin reste à +0,366 m dans les états de l'aller, que la limite interdit de modifier. « Hauteur ≤ 0 m » ne tient donc qu'avec la mesure « le rocher touche le sol dessiné quelque part ». Dans le ravin, la limite reste 0,3 m sous le centre (-0,111 m).
+- **Tests** :
+  - unitaire : `render-zones.test.js`, test des rochers étendu aux quatre états et aux deux côtés ;
+  - e2e : `b1-game.cjs`, ligne 588 (aller) et section 10c, ligne 724 (retour, graine 87138), sur les instances réelles (`info().rocks.above`).
+- **Automates** : 3 profils × 1 040 graines, 0 différence avec `0c668de`, empreinte de télémétrie comprise. `report.mjs` identique ; parité A3 21/21.
+- **Inventaire** : unitaires 118, `test:b1` 3, b1-core 21, b1-game 127. `npm run all` : code 0.
+- **Poids** : 676 199 octets. Aucun autre défaut trouvé hors du ravin.

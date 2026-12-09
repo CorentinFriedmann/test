@@ -209,10 +209,10 @@ export function createView(data, parent) {
 
   // ---- Per-game state (load) and per-state geometry (applyState: return or not, bridge intact or not).
   let world = null, zones = null, heights = null, curBack = null, curIntact = null;
-  // Rocks (T-048 review, C1): the spots of the world (load). Those of the ravine band are set down on the relief of each state
-  // (applyState: the crevasse once the bridge is gone); the others stay where T-047 set them, on the relief of the start of a
-  // game (rockRef), whatever the state.
-  let rockList = [], rockRef = null;
+  // Rocks (T-048: review C1, then the Boss's ruling on the rocks outside the ravine): the spots of the world (load), set down on
+  // the relief of each state (applyState): the crevasse once the bridge is gone, the descent corridors of the return. Only
+  // their height changes; on the way out it is the height of T-047, bit for bit (the relief outside the ravine is the same).
+  let rockList = [];
   let streakCells = []; // per exposed segment: Int32Array of cell indices (zoneGrid) where that segment charges "expose"
   // Grids per (side of the fork, return, bridge intact): the world depends only on the side drawn by the seed, so the grids
   // of a side are kept from one game to the next ("Rejouer"). Missing ones are prepared in the background (warm()).
@@ -268,7 +268,7 @@ export function createView(data, parent) {
     // Wind streaks: one list of exposed cells per exposed segment active in this state.
     streakCells = exposedCells(zones);
     for (let i = 0; i < S; i++) respawnStreak(i);
-    placeRocks(); // the rocks of the ravine on the relief of this state (bridge gone: the crevasse); unchanged while it stands
+    placeRocks(); // on the relief of this state (T-048: C1 and the Boss's ruling); unchanged on the way out outside the ravine
   }
 
   function respawnStreak(i) {
@@ -285,8 +285,7 @@ export function createView(data, parent) {
   function placeRocks() {
     const spots = rockList;
     for (let n = 0; n < spots.length; n++) {
-      const r = spots[n], ref = world.inBand(r.y) ? NaN : vertexAt(rockRef, r.x, r.y);
-      const q = rockPose(r, LOOK, world.inBand(r.y) ? vertexHeight(r.x, r.y) : Number.isNaN(ref) ? base(r.y) : base(r.y) + ref);
+      const r = spots[n], q = rockPose(r, LOOK, vertexHeight(r.x, r.y));
       o.position.set(r.x, q.h, -r.y);
       o.scale.set(q.sx, q.sy, q.sz);
       o.rotation.set(q.rx, q.ry, 0);
@@ -301,20 +300,26 @@ export function createView(data, parent) {
   }
 
   /**
-   * Test measure (info, T-048 review C1): the highest rock bottom (lowest vertex of the instance) above the drawn ground under
-   * the rock's centre, for the rocks of the ravine band and for the others.
+   * Test measures (info, T-048), from the instances: band / other = highest rock bottom (lowest vertex) above the drawn ground
+   * under the rock's centre, in the ravine band and elsewhere (review C1); above = highest rock bottom above the highest drawn
+   * ground under the rock (its centre and its vertices): above 0, the rock touches the ground nowhere (Boss's ruling).
    */
   const rockPos = rocks.geometry.attributes.position, mRock = new Matrix4(), vRock = new Vector3();
   function rockLift() {
-    let band = -Infinity, other = -Infinity;
+    let band = -Infinity, other = -Infinity, above = -Infinity;
     for (let n = 0; n < rocks.count; n++) {
       rocks.getMatrixAt(n, mRock);
-      let lo = Infinity;
-      for (let k = 0; k < rockPos.count; k++) lo = Math.min(lo, vRock.fromBufferAttribute(rockPos, k).applyMatrix4(mRock).y);
-      const x = mRock.elements[12], y = -mRock.elements[14], lift = lo - terrainHeight(x, y);
+      const x = mRock.elements[12], y = -mRock.elements[14];
+      let lo = Infinity, top = terrainHeight(x, y);
+      for (let k = 0; k < rockPos.count; k++) {
+        vRock.fromBufferAttribute(rockPos, k).applyMatrix4(mRock);
+        lo = Math.min(lo, vRock.y); top = Math.max(top, terrainHeight(vRock.x, -vRock.z));
+      }
+      const lift = lo - terrainHeight(x, y);
       if (world.inBand(y)) band = Math.max(band, lift); else other = Math.max(other, lift);
+      above = Math.max(above, lo - top);
     }
-    return { band, other, count: rocks.count };
+    return { band, other, above, count: rocks.count };
   }
 
   function placePrints(mesh, chain, from) {
@@ -337,7 +342,6 @@ export function createView(data, parent) {
     world = sim.world;
     const st = sim.state, N = world.nodes;
     rockList = rockSpots(world, LOOK);
-    grids(false, true); rockRef = heights; // relief of the start of a game (way out, bridge intact)
     applyState(st.back, st.bridge.intact);
     const at = (m, x, y, h) => m.position.set(x, vertexHeight(x, y) + h, -y);
     at(flagPole, N.F.x, N.F.y, 1.4); at(flag, N.F.x + 0.42, N.F.y, 2.5);
