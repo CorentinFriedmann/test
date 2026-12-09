@@ -102,3 +102,29 @@ Contrôles de la Coordination : `git diff` est vide sur `docs/design`, `docs/vis
 8. Dans l'e2e, le verrouillage du pointeur est simulé ; les touches Q, D et W sont réelles.
 9. La capture de mi-remontée est prise contre le bord est.
 10. La parité A3 reste vérifiée sur les graines habituelles ; la graine 87138 n'y est pas ajoutée.
+
+## Retour de la revue de pôle (cycle 1) : corrections B1 et C1, plus R2
+
+> Texte rendu par `gameplay-programmer` le 2026-12-09 après `REVUE_T-048.md` (défavorable : B1 bloquant, C1), résumé par la Coordination.
+
+- **B1 (marche dans le vide puis recul de 5 m sur P)** :
+  - cause : pont effondré, le couloir du tronçon T24 rendait marchable 43,25 m² de la bande du pont ;
+  - `game/src/sim/world.js:82` : pont effondré, la bande du pont n'est plus du sol ; la simulation rejoint le rendu (`zones.js:90`). État pont intact et emplacement des rochers inchangés (empreintes comparées) ;
+  - `game/src/sim/sim.js:151` : on n'entre dans le couloir que depuis une rive (`!world.inBand(p.y)`), sinon un pas depuis le passage des rochers téléporterait sur P ;
+  - résultat : en revenant vers le nord après une sortie par P, le joueur entre dans le couloir au premier pas dans la bande, seul comme à deux ; écart des yeux sous 1e-6 m ; aucun recul. `danger couloir` : 2 par passage.
+- **C1 (rochers suspendus)** :
+  - `game/src/render/scene.js:271` : `placeRocks()` est rappelé à la fin d'`applyState` ;
+  - ligne 295 : seuls les rochers de la bande du ravin suivent le relief de l'état en cours ; les autres gardent la pose de T-047 ;
+  - `game/src/render/zones.js:57` et `:64` : fonctions pures `vertexAt` et `rockPose` ;
+  - mesure : avant, 10 rochers flottaient (jusqu'à 6,58 m) ; après, le plus haut est à -0,111 m (pont effondré) et -0,239 m (pont intact). Pont intact, positions identiques au bit près à T-047.
+- **R2 (facultatif, fait)** : pont effondré, dans la bande du pont, le randonneur est posé sur le sol dessiné (`scene.js:451`).
+- **R1 (facultatif, laissé)** : entrer dans le couloir en gardant son décalage changerait le trajet des automates (ils entrent jusqu'à 0,15 m de l'axe). Reste un pas de côté de 1,46 m au plus en rentrant décalé ; plus aucun recul.
+- **Nouveaux tests** :
+  - unitaires : `b1-ravine.test.js:252`, `:271`, `:289` (les trois échouent sur `12522f2`) et `render-zones.test.js:253` (rochers) ;
+  - e2e : contrôle des rochers sur les vraies instances (`b1-game.cjs:584`) ;
+  - e2e : section 10b, vraies touches, sortie par P puis retour vers le nord jusqu'à l'étape 4, écart des yeux de 0,0000 m sur 369 images.
+- **Capture** : `game/captures/b1-ravin-regard-naturel.png` (pitch -0,08) ; les cinq autres sont reprises.
+- **Automates** : 3 profils × 1 040 graines, 0 différence avec `0c668de`, empreinte de télémétrie comprise ; rapport `test:b1` identique ; parité A3 21/21.
+- **Inventaire** : unitaires 118, `test:b1` 3, b1-core 21, b1-game 122. `npm run all` : code 0 ; sortie dans `NPM_ALL_T-048.txt`.
+- **Poids** : 676 260 octets. Appels de dessin au fond inchangés (12, 15, 5, 5) ; 13 programmes.
+- **Défaut trouvé hors périmètre, non traité (vient de T-047)** : au retour, le relief change autour des couloirs de descente, mais les rochers hors du ravin gardent leur pose de début de partie. Treize rochers flottent de 0,37 à 3,35 m au-dessus du sol, par exemple en (-1,3 ; 50,7) le long de T37 et en (12,0 ; 4,2) le long de T07.

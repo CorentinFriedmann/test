@@ -6,11 +6,11 @@ import {
   MeshBasicMaterial, InstancedMesh, Object3D, BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, DodecahedronGeometry,
   CircleGeometry, PlaneGeometry, Points, PointsMaterial, LineSegments, LineBasicMaterial, Sprite, SpriteMaterial, CanvasTexture,
   DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, ClampToEdgeWrapping, SRGBColorSpace, HemisphereLight,
-  DirectionalLight, PointLight, Group, Vector3, AdditiveBlending, DoubleSide,
+  DirectionalLight, PointLight, Group, Vector3, Matrix4, AdditiveBlending, DoubleSide,
 } from 'three';
 import { rule } from '../data/load.js';
 import { hash2 } from '../sim/rng.js';
-import { zoneGrid, heightGrid, exposedCells, rockSpots, surfaceAt, ZONE } from './zones.js';
+import { zoneGrid, heightGrid, exposedCells, rockSpots, surfaceAt, vertexAt, rockPose, ZONE } from './zones.js';
 import { LOOK } from './look.js';
 
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
@@ -209,6 +209,10 @@ export function createView(data, parent) {
 
   // ---- Per-game state (load) and per-state geometry (applyState: return or not, bridge intact or not).
   let world = null, zones = null, heights = null, curBack = null, curIntact = null;
+  // Rocks (T-048 review, C1): the spots of the world (load). Those of the ravine band are set down on the relief of each state
+  // (applyState: the crevasse once the bridge is gone); the others stay where T-047 set them, on the relief of the start of a
+  // game (rockRef), whatever the state.
+  let rockList = [], rockRef = null;
   let streakCells = []; // per exposed segment: Int32Array of cell indices (zoneGrid) where that segment charges "expose"
   // Grids per (side of the fork, return, bridge intact): the world depends only on the side drawn by the seed, so the grids
   // of a side are kept from one game to the next ("Rejouer"). Missing ones are prepared in the background (warm()).
@@ -227,10 +231,8 @@ export function createView(data, parent) {
 
   /** Height of the nearest terrain vertex: where the rocks and the clues are set down (unchanged from T-047). */
   function vertexHeight(x, y) {
-    if (!heights) return base(y);
-    const i = Math.round((x - TX0) / step), j = Math.round((y - TY0) / step);
-    if (i < 0 || j < 0 || i >= tnx || j >= tny) return base(y);
-    return base(y) + heights.h[j * tnx + i];
+    const h = heights ? vertexAt(heights, x, y) : NaN;
+    return Number.isNaN(h) ? base(y) : base(y) + h;
   }
 
   /** Height of the drawn terrain under a point, on the triangles of the mesh (T-048: exact on the slopes of the gully). */
@@ -266,6 +268,7 @@ export function createView(data, parent) {
     // Wind streaks: one list of exposed cells per exposed segment active in this state.
     streakCells = exposedCells(zones);
     for (let i = 0; i < S; i++) respawnStreak(i);
+    placeRocks(); // the rocks of the ravine on the relief of this state (bridge gone: the crevasse); unchanged while it stands
   }
 
   function respawnStreak(i) {
@@ -280,14 +283,13 @@ export function createView(data, parent) {
   }
 
   function placeRocks() {
-    const spots = rockSpots(world, LOOK);
+    const spots = rockList;
     for (let n = 0; n < spots.length; n++) {
-      const r = spots[n];
-      const [lo, hi] = r.low ? LOOK.rockLow : LOOK.rockHigh;
-      const sc = lo + (hi - lo) * r.h2;
-      o.position.set(r.x, vertexHeight(r.x, r.y) + sc * 0.25, -r.y);
-      o.scale.set(sc * (0.9 + 0.5 * r.h1), sc * (0.6 + 0.4 * r.h2), sc);
-      o.rotation.set(r.h1 * 3, r.h2 * 6.28, 0);
+      const r = spots[n], ref = world.inBand(r.y) ? NaN : vertexAt(rockRef, r.x, r.y);
+      const q = rockPose(r, LOOK, world.inBand(r.y) ? vertexHeight(r.x, r.y) : Number.isNaN(ref) ? base(r.y) : base(r.y) + ref);
+      o.position.set(r.x, q.h, -r.y);
+      o.scale.set(q.sx, q.sy, q.sz);
+      o.rotation.set(q.rx, q.ry, 0);
       o.updateMatrix();
       rocks.setMatrixAt(n, o.matrix);
       const g = 0.32 + 0.18 * r.h2;
@@ -296,6 +298,23 @@ export function createView(data, parent) {
     rocks.count = spots.length;
     rocks.instanceMatrix.needsUpdate = true;
     if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
+  }
+
+  /**
+   * Test measure (info, T-048 review C1): the highest rock bottom (lowest vertex of the instance) above the drawn ground under
+   * the rock's centre, for the rocks of the ravine band and for the others.
+   */
+  const rockPos = rocks.geometry.attributes.position, mRock = new Matrix4(), vRock = new Vector3();
+  function rockLift() {
+    let band = -Infinity, other = -Infinity;
+    for (let n = 0; n < rocks.count; n++) {
+      rocks.getMatrixAt(n, mRock);
+      let lo = Infinity;
+      for (let k = 0; k < rockPos.count; k++) lo = Math.min(lo, vRock.fromBufferAttribute(rockPos, k).applyMatrix4(mRock).y);
+      const x = mRock.elements[12], y = -mRock.elements[14], lift = lo - terrainHeight(x, y);
+      if (world.inBand(y)) band = Math.max(band, lift); else other = Math.max(other, lift);
+    }
+    return { band, other, count: rocks.count };
   }
 
   function placePrints(mesh, chain, from) {
@@ -317,8 +336,9 @@ export function createView(data, parent) {
   function load(sim) {
     world = sim.world;
     const st = sim.state, N = world.nodes;
+    rockList = rockSpots(world, LOOK);
+    grids(false, true); rockRef = heights; // relief of the start of a game (way out, bridge intact)
     applyState(st.back, st.bridge.intact);
-    placeRocks();
     const at = (m, x, y, h) => m.position.set(x, vertexHeight(x, y) + h, -y);
     at(flagPole, N.F.x, N.F.y, 1.4); at(flag, N.F.x + 0.42, N.F.y, 2.5);
     at(bag, N.F.x + 0.9, N.F.y + 0.5, 0.2); bag.rotation.y = 0.4;
@@ -427,7 +447,9 @@ export function createView(data, parent) {
       for (let i = 0; i < hikerMats.length; i++) hikerMats[i].opacity = 1;
       const fx = p.x - followX, fy = p.y - followY, fd = Math.hypot(fx, fy);
       if (fd > LOOK.followGap) { followX += (fx / fd) * (fd - LOOK.followGap); followY += (fy / fd) * (fd - LOOK.followGap); }
-      follower.position.set(followX, groundY(st, followX, followY), -followY);
+      // Bridge fallen, in its band (the gully): on the drawn floor, not at the height of the player's eyes (T-048, review R2).
+      const fy0 = !st.bridge.intact && world.inBridgeBand(followX, followY) ? terrainHeight(followX, followY) : groundY(st, followX, followY);
+      follower.position.set(followX, fy0, -followY);
       follower.rotation.y = Math.atan2(-fx, fy);
     }
     milestonePoles.visible = milestoneBands.visible = st.back;
@@ -482,6 +504,6 @@ export function createView(data, parent) {
     get zones() { return zones; },
     /** Height of the drawn terrain under a point (sim metres), for the tests: the eyes must stay above it. */
     terrainHeight,
-    info: () => ({ eye: camera.position.y, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
+    info: () => ({ eye: camera.position.y, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, rocks: world ? rockLift() : null }),
   };
 }

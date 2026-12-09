@@ -146,7 +146,9 @@ export function createSim(data, opts = {}) {
     const speed = st.back ? env.speeds.duo : p.running ? env.speeds.run : env.speeds.walk;
     const dx = mx * speed * dt, dy = my * speed * dt;
     const intact = st.bridge.intact;
-    if (!intact && world.inBridgeBand(p.x + dx, p.y + dy) && !world.walkable(p.x + dx, p.y + dy, st.back, false)) {
+    // Bridge gone: a step from a bank into its band goes down the gully. From the rock crossing's corridor (already in the
+    // ravine band), the edge of the gully is the soft wall: world.slide below (T-048, review B1).
+    if (!intact && !world.inBand(p.y) && world.inBridgeBand(p.x + dx, p.y + dy) && !world.walkable(p.x + dx, p.y + dy, st.back, false)) {
       rescue.enterRavine(st, rescue.bankOf(st), rescue.bankOf(st) === 'Q' ? 'P' : 'Q', 0);
       p.pushS = 0;
       return '';

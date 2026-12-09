@@ -7,7 +7,8 @@
 //   it, the ravine sunk except on the rock crossing. The walkable edge is the simulation's edge. Bridge fallen (T-048): the
 //   gully of the simulation (gullyOf) is drawn as a snow ramp down to the middle and up to each bank, the rest of the ravine
 //   as a deep crevasse without any flat floor.
-// - surfaceAt: height of the drawn terrain mesh at any point (its triangles), for the eyes-above-ground checks.
+// - surfaceAt: height of the drawn terrain mesh at any point (its triangles), for the eyes-above-ground checks; vertexAt and
+//   rockPose: where the view sets the rocks down, on the relief of each state (T-048, review C1).
 // - exposedCells: the cells where wind streaks may be drawn (exposed cells only, grouped by charging segment).
 // - rockSpots: the rocks of the sheltered corridors ("rochers = abri"), never on walkable ground that is not sheltered.
 import { valueNoise, hash2 } from '../sim/rng.js';
@@ -51,6 +52,20 @@ export function zoneGrid(world, back, intact, cell) {
 }
 
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+
+/** Height (above the base slope) of the nearest vertex of a heightGrid: where the view sets rocks and clues down; NaN outside. */
+export function vertexAt(hg, x, y) {
+  const i = Math.round((x - hg.x0) / hg.step), j = Math.round((y - hg.y0) / hg.step);
+  if (i < 0 || j < 0 || i >= hg.nx || j >= hg.ny) return NaN;
+  return hg.h[j * hg.nx + i];
+}
+
+/** Pose of a rock of rockSpots set down at the height `ground` (render/scene.js): centre height, scales, rotation (radians). */
+export function rockPose(r, look, ground) {
+  const [lo, hi] = r.low ? look.rockLow : look.rockHigh;
+  const sc = lo + (hi - lo) * r.h2;
+  return { h: ground + sc * 0.25, sx: sc * (0.9 + 0.5 * r.h1), sy: sc * (0.6 + 0.4 * r.h2), sz: sc, rx: r.h1 * 3, ry: r.h2 * 6.28 };
+}
 
 /**
  * The gully of the fallen bridge, as the simulation moves the player in it (src/sim/rescue.js, enterRavine, placeOnRavine):

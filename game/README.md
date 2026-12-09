@@ -92,9 +92,9 @@ Node : critère A3) et `tests/e2e/b1-game.cjs` (licence MIT complète : A1 ; adr
 victoire et au formulaire, partie imprudente jusqu'à la défaite, arrêt volontaire et minute exacte, focus clavier, pause, stockage
 bloqué, cas 3 et 5 de réouverture, verrouillage du pointeur accordé, refusé deux fois puis accordé de nouveau ou refusé dès le
 départ, aucun recouvrement du HUD de 700 à 1920 px de large ; fond du ravin de T-048 : touches réelles, mur souple, sortie, yeux,
-appels de dessin ; séance répondue de la version précédente). Captures 1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`,
-`captures/b1-formulaire.png`, `captures/b1-ravin-*.png` (copiées depuis `captures/.tmp/`, que les scénarios réécrivent à chaque
-passage).
+appels de dessin, sortie par P puis retour par le fond, rochers du ravin ; séance répondue de la version précédente). Captures
+1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`, `captures/b1-formulaire.png`, `captures/b1-ravin-*.png` (copiées
+depuis `captures/.tmp/`, que les scénarios réécrivent à chaque passage).
 
 ## Retiré en T-046
 

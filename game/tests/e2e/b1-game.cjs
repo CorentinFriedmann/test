@@ -15,7 +15,8 @@
 // - Captures 1280x720 of the accueil, the game and the form in captures/.tmp/ (copied by hand to captures/ for the report).
 // - T-048, bottom of the ravine (seed 87138, fall alone): real keys Q (KeyA), D, forward looking east, each answered within
 //   2.5 s by a move or « Trop raide par là. »; the soft wall of the gully; forward to the bank: way out and stage 4; the eyes
-//   stay hauteur_yeux above the drawn ground; draw calls at the bottom; captures b1-ravin-*.png. Storage: a browser holding
+//   stay hauteur_yeux above the drawn ground; draw calls at the bottom; captures b1-ravin-*.png; rocks of the ravine on the
+//   crevasse (review C1); out by P, then north through the bottom (review B1). Storage: a browser holding
 //   the answered session of the previous version (key dpc-b1-v1.2) opens the accueil and starts a new session.
 // Usage: node tests/e2e/b1-game.cjs (after npm run build).
 const { chromium, check, results, watch, base, file, root } = require('./harness.cjs');
@@ -542,7 +543,7 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       await page.waitForFunction(() => window.__b1);
       await startManual(page, 'imprudent');
       await raf2(page);
-      const programs0 = (await page.evaluate(() => window.__b1.info())).programs;
+      const info0 = await page.evaluate(() => window.__b1.info()), programs0 = info0.programs;
       const fall = await page.evaluate(() => { const b = window.__b1; while (b.state().falls === 0 && !b.state().outcome) b.advance(1); b.setBot(null); return b.state(); });
       check('T-048 set-up: seed 87138, the imprudent bot runs onto the bridge, which gives way (fall alone, bottom of the gully, stage 3)',
         fall.falls === 1 && !fall.outcome && fall.stage === 3 && fall.player.x === -4 && Math.abs(fall.player.y - 149) < 1e-9, `t ${fall.t.toFixed(2)} s at ${fall.player.x}, ${fall.player.y}`);
@@ -578,7 +579,13 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       const calls = await views([['N', 0, 20, -0.08], ['S', 0, -20, -0.08], ['E', 20, 0, -0.08], ['W', -20, 0, -0.08]]);
       check('T-048: draw calls at the bottom at most 0c668de + 3 in the four directions', Object.keys(BASE_CALLS).every((k) => calls[k].calls <= BASE_CALLS[k] + 3),
         Object.keys(BASE_CALLS).map((k) => `${k} ${calls[k].calls} (0c668de ${BASE_CALLS[k]})`).join(', '));
-      await views([['rive', 0, 20, 0.3, 'rive-visee'], ['autre', 0, -20, 0.3, 'autre-rive'], ['est', 20, 0, -0.25, 'est'], ['ouest', -20, 0, -0.25, 'ouest']]);
+      // Rocks (review C1): those of the ravine set down on the crevasse once the bridge is gone, the others not moved.
+      const rocks1 = bottom.rocks, rocks0 = info0.rocks;
+      check('T-048 (review C1): no rock of the ravine more than 0.3 m above the drawn ground, bridge intact and gone; the others not moved',
+        rocks0.band <= 0.3 && rocks1.band <= 0.3 && rocks1.other === rocks0.other && rocks1.count === rocks0.count,
+        `ravine ${rocks0.band.toFixed(3)} -> ${rocks1.band.toFixed(3)} m, elsewhere ${rocks0.other.toFixed(3)} -> ${rocks1.other.toFixed(3)} m, ${rocks1.count} rocks`);
+      // Captures: the natural look of the player at the fall (heading north, pitch -0.08), then the framed views.
+      await views([['naturel', 0, 20, -0.08, 'regard-naturel'], ['rive', 0, 20, 0.3, 'rive-visee'], ['autre', 0, -20, 0.3, 'autre-rive'], ['est', 20, 0, -0.25, 'est'], ['ouest', -20, 0, -0.25, 'ouest']]);
       // Real keys: each push answered within 2.5 s (75 ticks) by a move of 0.5 m or « Trop raide par là. » on screen.
       async function push(keys, maxTicks = 75) {
         const s0 = await S();
@@ -655,6 +662,59 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       const programs1 = (await info()).programs;
       check('T-048: no shader compiled during the fall, the climb and the way out (program count stable)', programs1 === programs0, `${programs0} -> ${programs1}`);
       check('T-048: no network request, no console error or warning, no page error', w.requests.length === 0 && problems(w).length === 0, [...w.requests, ...problems(w)].join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 10b. Review B1 (T-048): out on the south bank (P), then north again through the bottom, real keys S then W ----
+    {
+      const ctx = await browser.newContext({ viewport: VIEW });
+      await ctx.addInitScript(() => {
+        let el = null;
+        Object.defineProperty(window.Document.prototype, 'pointerLockElement', { configurable: true, get() { return el; } });
+        window.Element.prototype.requestPointerLock = function () { el = this; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve(); };
+        window.Document.prototype.exitPointerLock = function () { if (el) { el = null; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); } };
+      });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      const eyes = Number(execFileSync(process.execPath, ['--input-type=module', '-e', "import { loadData } from './src/data/load.js'; console.log(loadData().rules.hauteur_yeux)"], { cwd: root, encoding: 'utf8' }));
+      await page.goto(base + '?test=1&seed=87138');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, 'imprudent');
+      await page.evaluate(() => { const b = window.__b1; while (b.state().falls === 0 && !b.state().outcome) b.advance(1); b.setBot(null); });
+      await page.evaluate(() => document.querySelector('canvas').requestPointerLock());
+      await page.waitForTimeout(50);
+      // Look exactly north (mouse under the lock), so that S goes straight back to P.
+      for (let i = 0; i < 30; i++) {
+        let d = (await page.evaluate(() => window.__b1.state().camera.yaw));
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        if (Math.abs(d) < 0.001) break;
+        await page.evaluate((m) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: m, movementY: 0 })), Math.max(-200, Math.min(200, Math.round(d / 0.0022))) || Math.sign(d));
+        await raf2(page);
+      }
+      // Track every 3 ticks: position, eyes above the drawn ground.
+      let worst = 0, maxBack = 0, maxJump = 0, prev = null, samples = 0;
+      const track = async (n, dirY) => {
+        const st = await page.evaluate((k) => { window.__b1.advance(k); return window.__b1.state(); }, n);
+        await raf2(page);
+        const i = await page.evaluate(() => window.__b1.info());
+        worst = Math.max(worst, Math.abs(i.eye - i.ground - eyes)); samples++;
+        if (prev) { maxBack = Math.max(maxBack, (prev.player.y - st.player.y) * dirY); maxJump = Math.max(maxJump, Math.hypot(st.player.x - prev.player.x, st.player.y - prev.player.y)); }
+        prev = st;
+        return st;
+      };
+      await page.keyboard.down('KeyS');
+      let st = await track(3, -1);
+      for (let n = 0; n < 900 && st.player.y > 141.4; n += 3) st = await track(3, -1); // back up the slope, out on P, a few steps on
+      await page.keyboard.up('KeyS');
+      const outP = st;
+      await page.keyboard.down('KeyW');
+      for (let n = 0; n < 1200 && !(st.player.y >= 156 && st.stage === 4); n += 3) st = await track(3, 1);
+      await page.keyboard.up('KeyW');
+      check('T-048 (review B1): S from the bottom, out on the south bank (P)', outP.player.y <= 141.5 && Math.abs(outP.player.x - -4) < 0.05, `${outP.player.x.toFixed(3)}, ${outP.player.y.toFixed(3)}`);
+      check('T-048 (review B1): then W north through the bottom: out on the north bank, stage 4', st.player.y >= 156 && st.stage === 4, `${st.player.x.toFixed(3)}, ${st.player.y.toFixed(3)}, stage ${st.stage}`);
+      check('T-048 (review B1): all the way, the eyes stay hauteur_yeux above the drawn ground (±0.5 m), no walk above the gully', worst <= 0.5, `worst gap ${worst.toFixed(4)} m over ${samples} frames`);
+      check('T-048 (review B1): no jump back, no jump (3 ticks at most a walking step each)', maxBack <= 1e-6 && maxJump <= 3 * 2 / 30 + 1e-6, `back ${maxBack.toFixed(4)} m, longest 3-tick move ${maxJump.toFixed(3)} m`);
+      check('T-048 (review B1): no console error or warning, no network request', problems(w).length === 0 && w.requests.length === 0, [...problems(w), ...w.requests].join(' | '));
       await ctx.close();
     }
 

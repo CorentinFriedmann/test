@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { NEUTRAL_INPUT } from '../../src/sim/sim.js';
 import { mulberry32, hashStr } from '../../src/sim/rng.js';
 import { data, newSim, inp, run, place, walkTo, eventsOf, reachHiker } from './helpers.js';
+import { heightGrid, surfaceAt } from '../../src/render/zones.js';
+import { LOOK } from '../../src/render/look.js';
 
 const R = data.rules;
 const HZ = 30;
@@ -218,4 +220,90 @@ test('"danger couloir" unchanged: two per passage (start of the descent, start o
   assert.equal(eventsOf(sim, 'danger', 'couloir').length - n0, 2);
   assert.equal(st.player.y, 142);
   assert.equal(st.choices['6a'], 'pont');
+});
+
+// T-048, review of the technical director (B1): the bridge gone, the player comes out on the south bank (P), then walks north
+// again through the bottom. The corridor of the rock crossing (T24, P to D1) overlaps the band of the bridge north of P: one
+// used to walk there at bank level, up to 6.7 m above the drawn gully, then be taken back 5 m to P.
+const gridOf = (w) => ({ x0: w.rect.xMin - 10, y0: w.rect.yMin - 10, step: 1, nx: 141, ny: 261 });
+/** Height of the eyes' ground under the player (render/scene.js groundY), above the base slope: bank level, or the gully floor. */
+const eyesGround = (st) => (st.ravine.active ? -LOOK.ravineDepth * Math.max(0, Math.min(1, 1 - Math.abs(st.ravine.s - R.couloir_longueur) / R.couloir_longueur)) : 0);
+
+/** Pushes north (yaw 0) until out on the north bank; every tick: jump, step back, bank-level step in the band, eyes vs drawn floor. */
+function northFromP(sim) {
+  const st = sim.state, w = sim.world, hg = heightGrid(w, st.back, false, gridOf(w), LOOK, R.couloir_longueur);
+  const out = { ticks: 0, entry: 0, entryJump: 0, maxStep: 0, maxBack: 0, bankInBand: 0, worstEyes: 0, couloir: eventsOf(sim, 'danger', 'couloir').length };
+  let px = st.player.x, py = st.player.y;
+  while (out.ticks < 2000 && !(st.player.y >= 156 && !st.ravine.active)) {
+    const was = st.ravine.active;
+    sim.step(inp({ moveF: 1, yaw: 0 }));
+    out.ticks++;
+    const d = Math.hypot(st.player.x - px, st.player.y - py);
+    if (st.ravine.active && !was && !out.entry) { out.entry = out.ticks; out.entryJump = d; } else out.maxStep = Math.max(out.maxStep, d);
+    out.maxBack = Math.max(out.maxBack, py - st.player.y);
+    if (!st.ravine.active && w.inBand(st.player.y)) out.bankInBand++;
+    out.worstEyes = Math.max(out.worstEyes, Math.abs(surfaceAt(hg, st.player.x, st.player.y) - eyesGround(st)));
+    px = st.player.x; py = st.player.y;
+  }
+  out.couloir = eventsOf(sim, 'danger', 'couloir').length - out.couloir;
+  return out;
+}
+
+test('B1 (review): out by P, then north through the bottom, alone and at two: in the gully at the first step into the band, the eyes on the drawn floor, no jump back', (t) => {
+  const walkStep = R.vitesse_marche / HZ;
+  for (const [who, make, toP] of [['seul (aller)', fallAlone, { moveF: -1, yaw: 0 }], ['à deux (retour)', fallDuo, { moveF: 1, yaw: Math.PI }]]) {
+    const sim = make(), st = sim.state;
+    while (st.ravine.active) sim.step(inp(toP)); // out on the south bank, on the axis
+    assert.deepEqual([st.player.x, st.player.y], [-4, 142], `${who}: out at P`);
+    run(sim, 15, inp(toP)); // a few steps further on the bank
+    const o = northFromP(sim);
+    t.diagnostic(`${who}: ${JSON.stringify(o)}`);
+    assert.equal(o.bankInBand, 0, `${who}: never at bank level inside the ravine band`);
+    assert.ok(o.entry > 0 && o.entry <= 15 + 1, `${who}: in the gully at the first step into the band (tick ${o.entry})`);
+    assert.ok(o.entryJump <= walkStep + 1e-9 && o.maxStep <= walkStep + 1e-9, `${who}: no step longer than a walking step (${o.entryJump}, ${o.maxStep})`);
+    assert.ok(o.maxBack <= 1e-9, `${who}: never taken back (${o.maxBack} m)`);
+    assert.ok(o.worstEyes <= 0.5 && o.worstEyes < 1e-6, `${who}: eyes vs drawn floor ${o.worstEyes} m`);
+    assert.equal(o.couloir, 2, `${who}: "danger couloir" at the start of the descent and of the climb`);
+    assert.deepEqual([st.player.x, st.player.y], [-4, 156]);
+  }
+});
+
+test('B1 (review), the reproduction of the review: out by P with an offset across, then north: no walk above the gully, no jump back', (t) => {
+  const sim = fallAlone(), st = sim.state;
+  run(sim, HZ, inp({ moveR: -1, yaw: 0 })); // 1 s to the west in the gully
+  while (st.ravine.active) sim.step(inp({ moveF: -1, yaw: 0 }));
+  const offset = Math.abs(st.player.x - -4);
+  run(sim, 15, inp({ moveF: -1, yaw: 0 }));
+  const o = northFromP(sim);
+  t.diagnostic(JSON.stringify({ offset, ...o }));
+  assert.ok(offset > 0.5, `out by P ${offset} m off the axis`);
+  assert.equal(o.bankInBand, 0);
+  assert.ok(o.maxBack <= 1e-9, `never taken back (${o.maxBack} m)`);
+  assert.ok(o.worstEyes < 1e-6, `eyes vs drawn floor ${o.worstEyes} m`);
+  assert.ok(o.maxStep <= R.vitesse_marche / HZ + 1e-9, 'no jump in the gully nor on the banks');
+  // Entering from a bank puts the player on the axis of the gully (rule kept from 0c668de: the bots enter 0 to 0.15 m off the
+  // axis, so entering with the offset would move them): a sideways step at most as long as the offset (review, R1).
+  assert.ok(o.entryJump <= offset + R.vitesse_marche / HZ + 1e-9, `sideways return to the axis at the entry: ${o.entryJump} m`);
+});
+
+test('B1 (review): from the rock crossing (T24, in the ravine band east of the gully), the edge of the gully is the soft wall', () => {
+  const sim = fallAlone(), st = sim.state, w = sim.world;
+  while (st.ravine.active) sim.step(inp({ moveF: 1, yaw: 0 }));
+  // The band of the bridge: ground while the bridge stands, not any more once it is gone; the rock crossing beside it unchanged.
+  for (const [x, y] of [[-4, 144], [0, 144], [-8.5, 142.5]]) {
+    assert.ok(w.walkable(x, y, false, true), `${x},${y}: bridge intact, walkable as before`);
+    assert.ok(!w.walkable(x, y, false, false) && !w.walkable(x, y, true, false), `${x},${y}: bridge gone, not ground`);
+  }
+  assert.ok(w.walkable(4, 143.5, false, true) && w.walkable(4, 143.5, false, false), 'the rock crossing east of the band: ground in both states');
+  place(sim, 4, 143.5);
+  const b0 = eventsOf(sim, 'bord').length, step = R.vitesse_marche / HZ;
+  let px = st.player.x, py = st.player.y;
+  for (let i = 0; i < 6 * HZ; i++) {
+    sim.step(inp({ moveF: 1, yaw: Math.PI / 2 })); // west, toward the gully
+    assert.ok(!st.ravine.active, `tick ${i}: not taken into the gully from the side`);
+    assert.ok(!(w.inBand(st.player.y) && w.inBridgeBand(st.player.x, st.player.y)), `tick ${i}: never inside the band of the gone bridge`);
+    assert.ok(Math.hypot(st.player.x - px, st.player.y - py) <= step + 1e-9, `tick ${i}: no jump`);
+    px = st.player.x; py = st.player.y;
+  }
+  assert.equal(eventsOf(sim, 'bord').length - b0, 1, '"Trop raide par là." once, as against any limit');
 });

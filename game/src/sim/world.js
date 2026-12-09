@@ -76,6 +76,10 @@ export function createWorld(data, side) {
     if (x < rect.xMin || x > rect.xMax || y < rect.yMin || y > rect.yMax) return false;
     const a = active(back, intact);
     if (inBand(y)) {
+      // Bridge gone: its corridor in the ravine is the gully (§6.3), entered from a bank (sim.js), not ground. The corridor of
+      // the rock crossing (T24, P to D1) overlaps it north of P: without this line one walked there at bank level above the
+      // drawn gully, then was taken back to P (T-048, review B1).
+      if (!intact && inBridgeBand(x, y)) return false;
       for (const s of a.crossing) if (segDist2(s, x, y) <= half2) return true;
       return false;
     }
