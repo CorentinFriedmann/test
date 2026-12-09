@@ -13,6 +13,10 @@
 // - R2: no HUD box overlaps another from 700 to 1920 px wide (10 window sizes, longest texts).
 // - No shader compiled during play (program count stable from the start to the end of two games).
 // - Captures 1280x720 of the accueil, the game and the form in captures/.tmp/ (copied by hand to captures/ for the report).
+// - T-048, bottom of the ravine (seed 87138, fall alone): real keys Q (KeyA), D, forward looking east, each answered within
+//   2.5 s by a move or « Trop raide par là. »; the soft wall of the gully; forward to the bank: way out and stage 4; the eyes
+//   stay hauteur_yeux above the drawn ground; draw calls at the bottom; captures b1-ravin-*.png. Storage: a browser holding
+//   the answered session of the previous version (key dpc-b1-v1.2) opens the accueil and starts a new session.
 // Usage: node tests/e2e/b1-game.cjs (after npm run build).
 const { chromium, check, results, watch, base, file, root } = require('./harness.cjs');
 const fs = require('node:fs');
@@ -518,6 +522,168 @@ async function playToEnd(page, chunk = 300, onChunk = null) {
       const expected = `B1 v1.2 · P1 : gagnée · ${m1} · étape 6/6 · fini · oui / oui / oui · graine 7 · séance : 2 parties, ${total} · dernière : perdue · ${m2} · étape ${st2.stage}/6 · trop dur · oui / oui / oui · graine 7 « » « »`;
       check('Case 5: the line of the recorded session (P1 and the last game, cumulated time)', (await page2.inputValue('#form-line')) === expected, await page2.inputValue('#form-line'));
       check('Case 5: no console error or warning', problems(w).length === 0 && problems(w2).length === 0, [...problems(w), ...problems(w2)].join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 10. Bottom of the ravine (T-048, ESSAI_B1 §2): real keys, soft wall, way out, eyes, draw calls, captures ----
+    {
+      // Headless Chromium has no real pointer lock: the lock is simulated (always granted) so that the mouse turns the camera.
+      const ctx = await browser.newContext({ viewport: VIEW });
+      await ctx.addInitScript(() => {
+        let el = null;
+        Object.defineProperty(window.Document.prototype, 'pointerLockElement', { configurable: true, get() { return el; } });
+        window.Element.prototype.requestPointerLock = function () { el = this; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve(); };
+        window.Document.prototype.exitPointerLock = function () { if (el) { el = null; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); } };
+      });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      const eyes = Number(execFileSync(process.execPath, ['--input-type=module', '-e', "import { loadData } from './src/data/load.js'; console.log(loadData().rules.hauteur_yeux)"], { cwd: root, encoding: 'utf8' }));
+      await page.goto(base + '?test=1&seed=87138');
+      await page.waitForFunction(() => window.__b1);
+      await startManual(page, 'imprudent');
+      await raf2(page);
+      const programs0 = (await page.evaluate(() => window.__b1.info())).programs;
+      const fall = await page.evaluate(() => { const b = window.__b1; while (b.state().falls === 0 && !b.state().outcome) b.advance(1); b.setBot(null); return b.state(); });
+      check('T-048 set-up: seed 87138, the imprudent bot runs onto the bridge, which gives way (fall alone, bottom of the gully, stage 3)',
+        fall.falls === 1 && !fall.outcome && fall.stage === 3 && fall.player.x === -4 && Math.abs(fall.player.y - 149) < 1e-9, `t ${fall.t.toFixed(2)} s at ${fall.player.x}, ${fall.player.y}`);
+      // In manual mode the start click does not ask for the lock (main.js requestLock): the test asks for it, as the click would.
+      await page.evaluate(() => document.querySelector('canvas').requestPointerLock());
+      await page.waitForTimeout(50);
+      check('T-048: pointer lock held (the mouse turns the camera)', (await page.evaluate(() => window.__b1.lock())).mode === 'lock');
+      const S = () => page.evaluate(() => window.__b1.state());
+      const info = () => page.evaluate(() => window.__b1.info());
+      const actionText = () => text(page, '#action');
+      const bordShown = () => page.evaluate((t) => document.getElementById('invites').textContent.includes(t), T.invite_bord);
+      const eyeGap = (i) => Math.abs(i.eye - i.ground - eyes);
+      const views = async (list) => {
+        const out = {};
+        for (const [name, dx, dy, pitch, shot] of list) {
+          const st = await S();
+          await page.evaluate(([x, y, p]) => window.__b1.lookAt(x, y, p), [st.player.x + dx, st.player.y + dy, pitch]);
+          await raf2(page); await page.waitForTimeout(200); await raf2(page);
+          out[name] = await info();
+          if (shot) await page.screenshot({ path: path.join(capDir, `b1-ravin-${shot}.png`) });
+        }
+        await page.evaluate(() => window.__b1.lookAt(null));
+        await raf2(page);
+        return out;
+      };
+      // At the bottom: the eyes, the draw calls (same views as the measure of 0c668de), the captures.
+      await raf2(page);
+      const bottom = await info();
+      check('T-048: at the bottom, the eyes are hauteur_yeux above the drawn ground (±0.5 m)', eyeGap(bottom) <= 0.5, `eye ${bottom.eye.toFixed(3)}, ground ${bottom.ground.toFixed(3)}`);
+      const actions = { fond: await actionText() };
+      // Draw calls of 0c668de at this point, same views (lookAt 20 m away, pitch -0.08): N 12, S 15, E 5, W 5 (measured).
+      const BASE_CALLS = { N: 12, S: 15, E: 5, W: 5 };
+      const calls = await views([['N', 0, 20, -0.08], ['S', 0, -20, -0.08], ['E', 20, 0, -0.08], ['W', -20, 0, -0.08]]);
+      check('T-048: draw calls at the bottom at most 0c668de + 3 in the four directions', Object.keys(BASE_CALLS).every((k) => calls[k].calls <= BASE_CALLS[k] + 3),
+        Object.keys(BASE_CALLS).map((k) => `${k} ${calls[k].calls} (0c668de ${BASE_CALLS[k]})`).join(', '));
+      await views([['rive', 0, 20, 0.3, 'rive-visee'], ['autre', 0, -20, 0.3, 'autre-rive'], ['est', 20, 0, -0.25, 'est'], ['ouest', -20, 0, -0.25, 'ouest']]);
+      // Real keys: each push answered within 2.5 s (75 ticks) by a move of 0.5 m or « Trop raide par là. » on screen.
+      async function push(keys, maxTicks = 75) {
+        const s0 = await S();
+        for (const k of keys) await page.keyboard.down(k);
+        let res = { how: 'none', s: maxTicks / 30 };
+        for (let n = 1; n <= maxTicks; n++) { // tick by tick, a frame drawn after each (the HUD shows the invites)
+          const st = await page.evaluate(() => { window.__b1.advance(1); return window.__b1.state(); });
+          await raf2(page);
+          if (Math.hypot(st.player.x - s0.player.x, st.player.y - s0.player.y) >= 0.5) { res = { how: 'move', s: n / 30 }; break; }
+          if (await bordShown()) { res = { how: 'bord', s: n / 30 }; break; }
+        }
+        for (const k of keys) await page.keyboard.up(k);
+        return res;
+      }
+      // Turns the camera with mouse movements under the lock (yaw falls when the mouse goes right), at most 200 px per event.
+      async function turnTo(target) {
+        for (let i = 0; i < 30; i++) {
+          let d = (await S()).camera.yaw - target;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          if (Math.abs(d) < 0.003) return true;
+          const px = Math.max(-200, Math.min(200, Math.round(d / 0.0022)));
+          await page.evaluate((m) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: m, movementY: 0 })), px);
+          await raf2(page);
+        }
+        return false;
+      }
+      const okPush = (r) => r.how !== 'none' && r.s <= 2.5;
+      const fmt = (r) => `${r.how} at ${r.s.toFixed(2)} s`;
+      const pq = await push(['KeyA']);
+      check('T-048 D1: real key Q (KeyA), looking north: answered within 2.5 s', okPush(pq), fmt(pq));
+      const pd = await push(['KeyD']);
+      check('T-048 D1: real key D, looking north: answered within 2.5 s', okPush(pd), fmt(pd));
+      const turned = await turnTo(-Math.PI / 2);
+      const pe = await push(['KeyW']);
+      check('T-048 D1: real key forward (W) looking east: answered within 2.5 s', turned && okPush(pe), fmt(pe));
+      // Keep pushing east: the side of the gully is the soft wall, « Trop raide par là. » after 2 s against it.
+      await page.keyboard.down('KeyW');
+      let wallAt = 0;
+      for (let n = 5; n <= 8 * 30 && !wallAt; n += 5) {
+        await page.evaluate(() => window.__b1.advance(5));
+        await raf2(page);
+        if (await bordShown()) wallAt = n;
+      }
+      await page.keyboard.up('KeyW');
+      const atWall = await S();
+      check('T-048 D1: against the side of the gully, « Trop raide par là. » is shown (soft wall, player kept inside)',
+        wallAt > 0 && atWall.player.x <= -4 + 1.4584 && atWall.player.x > -4 + 1.45 && (await page.evaluate(() => window.__b1.invites())).includes(T.invite_bord),
+        `after ${(wallAt / 30).toFixed(2)} s more, x ${atWall.player.x.toFixed(3)}`);
+      // Forward toward the bank (north): the climb, the eyes all along, the capture at mid-climb, the way out and stage 4.
+      const turnedN = await turnTo(0);
+      await page.keyboard.down('KeyW');
+      let worst = eyeGap(await info()), out = null, mid = false, n = 0;
+      for (; n < 30 * 30 && !out; n += 6) {
+        const st = await page.evaluate(() => { window.__b1.advance(6); return window.__b1.state(); });
+        await raf2(page);
+        worst = Math.max(worst, eyeGap(await info()));
+        if (!mid && st.player.y >= 152.5) {
+          mid = true;
+          actions.mi = await actionText();
+          await views([['mi', 0, 20, 0.25, 'mi-remontee']]);
+        }
+        if (st.player.y >= 156 && st.stage === 4) out = st;
+      }
+      actions.haut = await actionText();
+      check('T-048: forward toward the bank, the player comes out of the gully and stage 4 begins', turnedN && !!out,
+        out ? `out at ${out.player.x.toFixed(3)}, ${out.player.y} after ${(n / 30).toFixed(1)} s, stage ${out.stage}` : 'still in the gully');
+      check('T-048: during the climb, the eyes stay hauteur_yeux above the drawn ground (±0.5 m)', worst <= 0.5, `worst gap ${worst.toFixed(4)} m over ${n / 6} frames`);
+      for (let i = 0; i < 60 && (await S()).player.y < 165; i++) { await page.evaluate(() => window.__b1.advance(5)); await raf2(page); }
+      await page.keyboard.up('KeyW');
+      actions.combe = await actionText();
+      console.log(`      action shown: bottom « ${actions.fond} » | mid-climb « ${actions.mi} » | top, out of the gully « ${actions.haut} » | 9 m further « ${actions.combe} »`);
+      check('T-048: action texts of b1_textes.csv, unchanged rules: action_couloir in the gully (bottom, mid-climb), action_combe once out (stage 4)',
+        actions.fond === T.action_couloir && actions.mi === T.action_couloir && actions.haut === T.action_combe && actions.combe === T.action_combe);
+      const programs1 = (await info()).programs;
+      check('T-048: no shader compiled during the fall, the climb and the way out (program count stable)', programs1 === programs0, `${programs0} -> ${programs1}`);
+      check('T-048: no network request, no console error or warning, no page error', w.requests.length === 0 && problems(w).length === 0, [...w.requests, ...problems(w)].join(' | '));
+      await ctx.close();
+    }
+
+    // ---- 11. Storage (T-048, test only): the answered session of the previous version, same key dpc-b1-v1.2 ----
+    {
+      const ctx = await browser.newContext({ viewport: VIEW });
+      const page = await ctx.newPage();
+      const w = watch(page);
+      await page.goto(base + '?test=1&seed=7');
+      await page.waitForFunction(() => window.__b1);
+      const previous = { v: 'dpc-b1-v1.2', pending: false, games: [
+        { issue: 'perdue', ended: true, minuteS: 287, etape: 3, graine: 87138, raison: 'bug ou technique', q1: 'en partie', q2: 'oui', q3: 'oui', phrase: 'Bloqué au fond du ravin.' },
+      ] };
+      await page.evaluate((o) => localStorage.setItem('dpc-b1-v1.2', JSON.stringify(o)), previous);
+      await page.reload();
+      await page.waitForFunction(() => window.__b1);
+      check('Storage (T-048): a browser holding the answered session of the previous version opens on the accueil', (await screen(page)) === 'accueil');
+      await startManual(page, null);
+      await page.evaluate(() => window.__b1.advance(300));
+      await page.keyboard.press('KeyX');
+      await page.keyboard.press('KeyO');
+      await page.waitForSelector('#fin.on');
+      await answer(page, { raison: 'fini', q1: 'oui', q2: 'non', q3: 'oui' });
+      const lineNew = await page.inputValue('#form-line');
+      check('Storage (T-048): the new game starts a new session, its line begins with "B1 v1.2 · P1 :" (one game)',
+        lineNew.startsWith('B1 v1.2 · P1 : ') && lineNew === 'B1 v1.2 · P1 : arrêtée · 0:10 · étape 1/6 · fini · oui / non / oui · graine 7 · séance : 1 partie, 0:10', lineNew);
+      const kept = JSON.parse(await page.evaluate(() => localStorage.getItem('dpc-b1-v1.2')));
+      check('Storage (T-048): the key now holds the new session only', kept.v === 'dpc-b1-v1.2' && kept.games.length === 1 && kept.games[0].graine === 7 && kept.pending === false);
+      check('Storage (T-048): no console error or warning', problems(w).length === 0, problems(w).join(' | '));
       await ctx.close();
     }
   } finally {

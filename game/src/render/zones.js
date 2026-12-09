@@ -4,7 +4,10 @@
 //   for one state of the active sets (return or not, bridge intact or not). The ground tint, the wind streaks and the rocks
 //   of the view are placed from it: what the player sees as shelter or wind is exactly what costs heat.
 // - heightGrid: the relief of the view (render only: the simulation is flat): walkable ground flat, slopes rising outside
-//   it, the ravine sunk except on the rock crossing. The walkable edge is the simulation's edge.
+//   it, the ravine sunk except on the rock crossing. The walkable edge is the simulation's edge. Bridge fallen (T-048): the
+//   gully of the simulation (gullyOf) is drawn as a snow ramp down to the middle and up to each bank, the rest of the ravine
+//   as a deep crevasse without any flat floor.
+// - surfaceAt: height of the drawn terrain mesh at any point (its triangles), for the eyes-above-ground checks.
 // - exposedCells: the cells where wind streaks may be drawn (exposed cells only, grouped by charging segment).
 // - rockSpots: the rocks of the sheltered corridors ("rochers = abri"), never on walkable ground that is not sheltered.
 import { valueNoise, hash2 } from '../sim/rng.js';
@@ -50,11 +53,32 @@ export function zoneGrid(world, back, intact, cell) {
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /**
- * Relief on a regular grid (vertices of the terrain mesh): x0..x0+(nx-1)*step, y0..y0+(ny-1)*step. h is the height above the
- * base slope (added by the view). look: { wallHeight, wallRamp, ravineDepth, ravineEdge, roughness }.
- * wall: 0 on walkable ground, up to 1 on the slopes (for the colours). Walkable vertices are exactly at 0.
+ * The gully of the fallen bridge, as the simulation moves the player in it (src/sim/rescue.js, enterRavine, placeOnRavine):
+ * 2 x couloir_longueur walked from bank to bank, largeur_couloir across, drawn on the line P-Q at the scale
+ * |PQ| / (2 x couloir_longueur), along and across. Its floor goes down from each bank to the middle of P-Q, where the eyes of
+ * the view are ravineDepth lower (render/scene.js, groundY). corridor: couloir_longueur (b1_regles.csv).
+ * Returns { ax, ay, ux, uy, len, halfWidth, along(x, y), across(x, y), floor(x, y, depth) }: along = 0 at P and 1 at Q;
+ * across = distance (m) to the line P-Q; halfWidth = drawn half width of the walkable gully; floor = height of its floor.
  */
-export function heightGrid(world, back, intact, { x0, y0, step, nx, ny }, look) {
+export function gullyOf(world, corridor) {
+  if (!(corridor > 0)) throw new Error('zones: couloir_longueur is required to draw the gully of the fallen bridge');
+  const P = world.nodes.P, Q = world.nodes.Q;
+  const dx = Q.x - P.x, dy = Q.y - P.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+  const along = (x, y) => ((x - P.x) * ux + (y - P.y) * uy) / len;
+  const across = (x, y) => Math.abs((x - P.x) * uy - (y - P.y) * ux);
+  const floor = (x, y, depth) => -depth * (1 - Math.abs(2 * along(x, y) - 1));
+  return { ax: P.x, ay: P.y, ux, uy, len, halfWidth: world.half * (len / (2 * corridor)), along, across, floor };
+}
+
+/**
+ * Relief on a regular grid (vertices of the terrain mesh): x0..x0+(nx-1)*step, y0..y0+(ny-1)*step. h is the height above the
+ * base slope (added by the view). look: { wallHeight, wallRamp, ravineDepth, ravineEdge, roughness, crevasseDepth,
+ * crevasseRough }. wall: 0 on walkable ground and on the walkable floor of the gully, up to 1 on the slopes and in the ravine
+ * (for the colours). Walkable vertices are exactly at 0. gully: 1 on the vertices of the drawn gully floor (bridge fallen only).
+ * corridor: couloir_longueur, needed only when the bridge has fallen (the gully, gullyOf). Bridge intact: unchanged from T-047.
+ */
+export function heightGrid(world, back, intact, { x0, y0, step, nx, ny }, look, corridor) {
+  const g = intact ? null : gullyOf(world, corridor);
   const n = nx * ny;
   const walk = new Uint8Array(n), band = new Uint8Array(n);
   for (let j = 0; j < ny; j++) {
@@ -87,8 +111,12 @@ export function heightGrid(world, back, intact, { x0, y0, step, nx, ny }, look) 
     if (j < ny - 1) { v = Math.min(v, d[k + nx] + 3); if (i < nx - 1) v = Math.min(v, d[k + nx + 1] + 4); if (i > 0) v = Math.min(v, d[k + nx - 1] + 4); }
     d[k] = v;
   }
-  const h = new Float32Array(n), wall = new Float32Array(n);
+  const h = new Float32Array(n), wall = new Float32Array(n), gully = new Uint8Array(n);
   const { south, north } = world.ravine;
+  // Bridge fallen: a vertex is at the height of the gully floor if the walkable gully reaches its cell (so that the eyes never
+  // stand on a slope of the mesh), and snow only within the walkable width (beyond it, ravine rock: the snow ends at the soft
+  // wall); elsewhere in the ravine, the crevasse: a V, twice as deep as the gully, with rough sides (no flat floor).
+  const floorReach = g ? g.halfWidth + step : 0, halfBand = (north - south) / 2;
   for (let j = 0; j < ny; j++) {
     const y = y0 + j * step;
     for (let i = 0; i < nx; i++) {
@@ -96,8 +124,14 @@ export function heightGrid(world, back, intact, { x0, y0, step, nx, ny }, look) 
       if (walk[k]) continue;
       if (band[k]) {
         const edge = Math.min(y - south, north - y);
-        h[k] = -look.ravineDepth * smooth(0, look.ravineEdge, edge);
         wall[k] = 1;
+        if (!g) { h[k] = -look.ravineDepth * smooth(0, look.ravineEdge, edge); continue; }
+        const t = g.along(x, y);
+        const across = g.across(x, y);
+        if (t >= 0 && t <= 1 && across <= floorReach) {
+          h[k] = g.floor(x, y, look.ravineDepth); gully[k] = 1;
+          if (across <= g.halfWidth) wall[k] = 0;
+        } else h[k] = -look.crevasseDepth * (edge / halfBand) - look.crevasseRough * valueNoise(x * 0.35, y * 0.35, 11);
         continue;
       }
       const dist = (d[k] / 3) * step;
@@ -107,7 +141,22 @@ export function heightGrid(world, back, intact, { x0, y0, step, nx, ny }, look) 
       wall[k] = rise;
     }
   }
-  return { x0, y0, step, nx, ny, h, wall, walk };
+  return { x0, y0, step, nx, ny, h, wall, walk, gully };
+}
+
+/**
+ * Height h of the drawn terrain mesh at (x, y), as the GPU draws it: each grid cell is two triangles split along its diagonal
+ * from (i, j) to (i + 1, j + 1) (render/scene.js, index buffer), h is linear in each. NaN outside the grid.
+ */
+export function surfaceAt(hg, x, y) {
+  const fi = (x - hg.x0) / hg.step, fj = (y - hg.y0) / hg.step;
+  let i = Math.floor(fi), j = Math.floor(fj);
+  if (i < 0 || j < 0 || i > hg.nx - 1 || j > hg.ny - 1) return NaN;
+  if (i === hg.nx - 1) i--;
+  if (j === hg.ny - 1) j--;
+  const fx = fi - i, fy = fj - j, k = j * hg.nx + i, H = hg.h;
+  const a = H[k], b = H[k + 1], c = H[k + hg.nx], d = H[k + hg.nx + 1];
+  return fx >= fy ? a + fx * (b - a) + fy * (d - b) : a + fy * (c - a) + fx * (d - c);
 }
 
 /** Cells of class "expose" of a zone grid, grouped by the segment that charges them: one Int32Array of cell indices each. */

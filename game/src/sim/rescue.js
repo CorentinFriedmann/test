@@ -6,6 +6,9 @@ import { mulberry32, hashStr } from './rng.js';
 import { sin, cos, sq } from './util.js';
 
 const DEG = Math.PI / 180;
+// Numerical noise of the deterministic sin/cos (util.js: sin(pi) = 1.2e-16) in a push across the gully: below this, the push
+// is taken as exactly along it. Not a game rule; it keeps a push aimed at a bank on the axis exactly on the axis.
+const ACROSS_EPS = 1e-9;
 
 /**
  * What the seed decides (§2.3), with the two separate generators of the spec: `monde` (seed ^ hash('monde')) for the fork,
@@ -41,6 +44,7 @@ export function createRescue({ data, world, hz, log, bridgeRnd }) {
   const responseS = R('reponse_duree'), noResponseS = R('pas_de_reponse_duree');
   const pWalk = R('pont_proba_marche'), pRun = R('pont_proba_course'), pDuo = R('pont_proba_duo');
   const corridor = R('couloir_longueur');
+  const gullyHalf = world.half; // the gully is as wide as every corridor (largeur_couloir, B1_SPEC §2.2)
   const rInd2 = sq(R('evenement_rayon_indice')), rDec2 = sq(R('evenement_rayon_decision'));
   const light2 = sq(R('lumiere_rayon_bonnet'));
   const total = R('etapes_total');
@@ -54,7 +58,7 @@ export function createRescue({ data, world, hz, log, bridgeRnd }) {
     st.call = { count: 0, unanswered: 0, responseUntil: -1, noResponseUntil: -1 };
     st.action = { kind: '', endTick: 0 };
     st.bridge = { intact: true, on: false, drawn: false };
-    st.ravine = { active: false, from: '', to: '', s: 0, len: 2 * corridor, descending: false };
+    st.ravine = { active: false, from: '', to: '', s: 0, u: 0, len: 2 * corridor, descending: false, blocked: false };
     st.falls = 0;
     st.light = false;
     st.places = { outDone: eventPlaces.map(() => false), outInside: eventPlaces.map(() => false), backDone: eventPlaces.map(() => false) };
@@ -120,30 +124,62 @@ export function createRescue({ data, world, hz, log, bridgeRnd }) {
     return st.back ? 'duo' : 'solo';
   }
 
-  /** Bottom of the ravine (§6.3): a track of 2 x couloir_longueur from bank to bank; a fall starts at its bottom. */
+  /**
+   * Bottom of the ravine (§6.3): a gully of 2 x couloir_longueur from bank to bank (s, metres walked from the bank `from`) and
+   * of the corridor width across (u, metres walked to the right of the direction from -> to, 0 on the axis of the bridge). A
+   * fall starts at its bottom, on the axis; walking in from a bank starts at that bank, on the axis.
+   */
   function enterRavine(st, from, to, s) {
     const r = st.ravine;
-    r.active = true; r.from = from; r.to = to; r.s = s; r.descending = s < corridor;
+    r.active = true; r.from = from; r.to = to; r.s = s; r.u = 0; r.blocked = false; r.descending = s < corridor;
     log('danger', { sub: 'couloir' }); // start of the descent, or of the climb after a fall
     placeOnRavine(st);
   }
 
+  /**
+   * Drawn position of the gully point (s, u): the track from bank to bank is drawn on the line P-Q, at the scale |PQ| / len,
+   * and the width at the same scale (a metre walked across moves the player as far on the map as a metre walked along).
+   */
   function placeOnRavine(st) {
     const r = st.ravine, a = N[r.from], b = N[r.to], k = r.s / r.len;
     st.player.x = a.x + (b.x - a.x) * k; st.player.y = a.y + (b.y - a.y) * k;
+    if (r.u !== 0) acrossOffset(st, a, b);
   }
 
-  /** Moves along the ravine track: progress = component of the move along the bank-to-bank direction. Returns |ds|. */
+  /** Adds the drawn offset of u (right of a -> b) to the player's position. */
+  function acrossOffset(st, a, b) {
+    const q = st.ravine.u / st.ravine.len;
+    st.player.x += (b.y - a.y) * q; st.player.y -= (b.x - a.x) * q;
+  }
+
+  /**
+   * Moves in the gully. Along it: progress = component of the move along the bank-to-bank direction (unchanged: 24 m of climb
+   * at the walking or duo pace). Across it: the other component, up to its sides, which are the soft wall of B1_SPEC §2.2 (the
+   * player slides along them; st.ravine.blocked tells the caller that the push met a side, for "Trop raide par là.", case 14).
+   * Returns the distance walked.
+   */
   function moveInRavine(st, mx, my, speed, dt) {
     const r = st.ravine, a = N[r.from], b = N[r.to];
     const lx = b.x - a.x, ly = b.y - a.y, l = Math.sqrt(lx * lx + ly * ly);
     const ds = ((mx * lx + my * ly) / l) * speed * dt;
+    let across = (mx * ly - my * lx) / l;
+    if (across > -ACROSS_EPS && across < ACROSS_EPS) across = 0;
+    let du = across * speed * dt;
+    r.blocked = false;
+    if (du !== 0) {
+      if (r.u + du > gullyHalf) { du = gullyHalf - r.u; r.blocked = true; } else if (r.u + du < -gullyHalf) { du = -gullyHalf - r.u; r.blocked = true; }
+      r.u += du;
+    }
     r.s += ds;
     if (r.descending && r.s >= corridor) { r.descending = false; log('danger', { sub: 'couloir' }); }
-    if (r.s >= r.len) { r.active = false; st.player.x = b.x; st.player.y = b.y; } else if (r.s <= 0) {
+    if (r.s >= r.len) {
+      r.active = false; st.player.x = b.x; st.player.y = b.y;
+      if (r.u !== 0) acrossOffset(st, a, b);
+    } else if (r.s <= 0) {
       r.active = false; st.player.x = a.x; st.player.y = a.y;
+      if (r.u !== 0) acrossOffset(st, a, b);
     } else placeOnRavine(st);
-    return Math.abs(ds);
+    return du === 0 ? Math.abs(ds) : Math.sqrt(ds * ds + du * du);
   }
 
   /** Bank the player comes from when walking into the gone bridge. */

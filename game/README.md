@@ -34,7 +34,7 @@ d'exactement un pas (`hz = round(1/sim_pas)`, pas réel 1/30 s). Tous les nombre
 | `sim.js` | `createSim(data, { seed })` : pas de simulation dans l'ordre du §6.7 (déplacement ou action, pertes continues, pertes et gains ponctuels, plancher, fin : froid, trop tard, victoire), journal (`sim.events`, `sim.subscribe`), échantillons chaque seconde, `quit()` (arrêt volontaire), `telemetry()` |
 | `world.js` | Versant du §2 : lieux (miroir de la fourche autour de x(K)), couloirs, places, combe, ravin, zone marchable, mur souple, exposition du tronçon le plus proche, itinéraires |
 | `weather.js` | Paliers, rafales (calendrier tiré par la graine), opacité des traces |
-| `rescue.js` | Tirages de la graine (générateurs `monde` et `pont` séparés), randonneur (vu, appel, dégagement, thermos, suivi), pont et chutes, fond du ravin, étapes, événements du §7.1, choix observés |
+| `rescue.js` | Tirages de la graine (générateurs `monde` et `pont` séparés), randonneur (vu, appel, dégagement, thermos, suivi), pont et chutes, fond du ravin (couloir de la largeur des couloirs, bords en mur souple : T-048), étapes, événements du §7.1, choix observés |
 | `planner.js` | Prévisions du prudent (§12.2), mêmes calculs que le modèle du designer |
 | `bot.js` | Les trois automates, **et aucun autre** : `prudent`, `imprudent`, `passif` |
 | `telemetry.js` | Temps mort (§7.1) et résumé de partie |
@@ -91,8 +91,10 @@ Scénarios navigateur (Playwright et Chromium préinstallés : ne jamais lancer 
 Node : critère A3) et `tests/e2e/b1-game.cjs` (licence MIT complète : A1 ; adresses malformées : A2 ; partie prudente jusqu'à la
 victoire et au formulaire, partie imprudente jusqu'à la défaite, arrêt volontaire et minute exacte, focus clavier, pause, stockage
 bloqué, cas 3 et 5 de réouverture, verrouillage du pointeur accordé, refusé deux fois puis accordé de nouveau ou refusé dès le
-départ, aucun recouvrement du HUD de 700 à 1920 px de large). Captures 1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`,
-`captures/b1-formulaire.png` (copiées depuis `captures/.tmp/`, que les scénarios réécrivent à chaque passage).
+départ, aucun recouvrement du HUD de 700 à 1920 px de large ; fond du ravin de T-048 : touches réelles, mur souple, sortie, yeux,
+appels de dessin ; séance répondue de la version précédente). Captures 1280×720 : `captures/b1-accueil.png`, `captures/b1-jeu.png`,
+`captures/b1-formulaire.png`, `captures/b1-ravin-*.png` (copiées depuis `captures/.tmp/`, que les scénarios réécrivent à chaque
+passage).
 
 ## Retiré en T-046
 

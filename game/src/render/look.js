@@ -4,6 +4,8 @@
 export const LOOK = Object.freeze({
   // Relief (render only: the simulation is flat). The slope rises to the north: the refuge is "en contrebas" on the way back.
   slope: 0.1, wallHeight: 7, wallRamp: 6, ravineDepth: 7, ravineEdge: 2.5, roughness: 0.5,
+  // Bridge fallen only (T-048): the ravine around the gully is a crevasse, a V twice as deep as the gully, with rough sides.
+  crevasseDepth: 14, crevasseRough: 1.5,
   terrainMargin: 45, terrainStep: 1, zoneCell: 0.5,
   // Sky and fog by weather level (index 0 to 2); the fog distance is the level's visibility of b1_meteo.csv.
   sky: [0x6f7c8b, 0x7f8a96, 0x939ca5], fogNearK: 0.12, fogLerpS: 3, gustFogK: 0.65,

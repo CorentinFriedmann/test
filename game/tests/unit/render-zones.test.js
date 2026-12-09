@@ -3,8 +3,8 @@
 // streaks with wind or lines with rocks is checked here against what the simulation charges at the same point.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, newSim, inp, reachHiker } from './helpers.js';
-import { zoneGrid, heightGrid, exposedCells, rockSpots, exposureCode, ZONE } from '../../src/render/zones.js';
+import { data, newSim, inp, reachHiker, place } from './helpers.js';
+import { zoneGrid, heightGrid, exposedCells, rockSpots, exposureCode, gullyOf, surfaceAt, ZONE } from '../../src/render/zones.js';
 import { LOOK } from '../../src/render/look.js';
 
 const NAME = ['none', 'normal', 'abri', 'expose', 'pont'];
@@ -117,7 +117,7 @@ test('relief: walkable vertices are flat (the edge of the slopes is the simulati
   const sim = newSim(7), w = sim.world;
   const grid = { x0: w.rect.xMin - 10, y0: w.rect.yMin - 10, step: 1, nx: 141, ny: 261 };
   for (const [back, intact] of [[false, true], [true, false]]) {
-    const hg = heightGrid(w, back, intact, grid, LOOK);
+    const hg = heightGrid(w, back, intact, grid, LOOK, data.rules.couloir_longueur);
     let walk = 0, ravine = 0;
     for (let j = 0; j < grid.ny; j++) {
       for (let i = 0; i < grid.nx; i++) {
@@ -129,5 +129,122 @@ test('relief: walkable vertices are flat (the edge of the slopes is the simulati
       }
     }
     assert.ok(walk > 4000 && ravine > 500, `${walk} walkable, ${ravine} ravine vertices`);
+  }
+});
+
+// T-048 (ESSAI_B1 §2, D2): once the bridge has given way, the gully the simulation walks in (24 m down, 24 m up, the corridor
+// width across, drawn on the line P-Q) is drawn as a snow ramp; the rest of the ravine is a rock crevasse with no flat floor.
+const CORRIDOR = data.rules.couloir_longueur;
+const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+const gridOf = (w) => ({ x0: w.rect.xMin - 10, y0: w.rect.yMin - 10, step: 1, nx: 141, ny: 261 });
+const f32 = (v) => Math.fround(v);
+
+test('relief, bridge fallen (T-048): the gully of the simulation is drawn as a snow ramp from the bottom up to each bank', () => {
+  for (const seed of SEEDS) {
+    for (const back of [false, true]) {
+      const w = newSim(seed).world, grid = gridOf(w), g = gullyOf(w, CORRIDOR);
+      const hg = heightGrid(w, back, false, grid, LOOK, CORRIDOR);
+      const P = w.nodes.P, Q = w.nodes.Q, pq = Math.hypot(Q.x - P.x, Q.y - P.y);
+      assert.ok(Math.abs(g.halfWidth - w.half * pq / (2 * CORRIDOR)) < 1e-12, `drawn half width ${g.halfWidth}`);
+      let snow = 0;
+      for (let j = 0; j < grid.ny; j++) {
+        for (let i = 0; i < grid.nx; i++) {
+          const k = j * grid.nx + i, x = grid.x0 + i, y = grid.y0 + j, t = g.along(x, y);
+          if (!w.inBand(y) || hg.walk[k] || t < 0 || t > 1 || g.across(x, y) > g.halfWidth) continue;
+          snow++;
+          assert.equal(hg.gully[k], 1, `gully at ${x} ${y}`);
+          assert.equal(hg.wall[k], 0, `snow at ${x} ${y}`);
+          assert.equal(hg.h[k], f32(-LOOK.ravineDepth * (1 - Math.abs(2 * t - 1))), `floor at ${x} ${y}`);
+        }
+      }
+      assert.ok(snow >= 3 * 13, `${snow} snow vertices`);
+      // On the line P-Q, the floor goes down from P to the middle (ravineDepth lower) and up again to Q: a ramp toward each bank.
+      const prof = [];
+      for (let y = P.y + 1; y < Q.y; y++) prof.push(hg.h[(y - grid.y0) * grid.nx + (P.x - grid.x0)]);
+      const mid = prof.indexOf(Math.min(...prof));
+      assert.equal(prof[mid], -LOOK.ravineDepth);
+      for (let n = 1; n < prof.length; n++) assert.ok(n <= mid ? prof[n] < prof[n - 1] : prof[n] > prof[n - 1], `ramp at ${P.y + 1 + n}`);
+    }
+  }
+});
+
+test('relief, bridge fallen (T-048): outside the gully the ravine is rock, deeper than the gully, and no cell of it is flat', () => {
+  const w = newSim(7).world, grid = gridOf(w), g = gullyOf(w, CORRIDOR);
+  const hg = heightGrid(w, false, false, grid, LOOK, CORRIDOR);
+  let crevasse = 0, cells = 0, minSlope = Infinity;
+  for (let j = 0; j < grid.ny; j++) {
+    for (let i = 0; i < grid.nx; i++) {
+      const k = j * grid.nx + i, x = grid.x0 + i, y = grid.y0 + j;
+      if (!w.inBand(y) || hg.walk[k]) continue;
+      if (g.across(x, y) > g.halfWidth || g.along(x, y) < 0 || g.along(x, y) > 1) assert.equal(hg.wall[k], 1, `rock colour at ${x} ${y}`);
+      if (hg.gully[k]) continue;
+      crevasse++;
+      const floorHere = -LOOK.ravineDepth * (1 - Math.abs(2 * ((y - w.nodes.P.y) / (w.nodes.Q.y - w.nodes.P.y)) - 1));
+      assert.ok(hg.h[k] <= floorHere + 1e-6, `deeper than the gully at ${x} ${y}: ${hg.h[k]} vs ${floorHere}`);
+    }
+  }
+  // Every cell of the crevasse (no corner walkable or on the gully floor): both triangles of the mesh slope more than 45°.
+  for (let j = 0; j < grid.ny - 1; j++) {
+    for (let i = 0; i < grid.nx - 1; i++) {
+      const k = j * grid.nx + i, ks = [k, k + 1, k + grid.nx, k + grid.nx + 1], y = grid.y0 + j;
+      if (!w.inBand(y) || !w.inBand(y + 1) || ks.some((q) => hg.walk[q] || hg.gully[q])) continue;
+      const [a, b, c, d] = ks.map((q) => hg.h[q]);
+      cells++;
+      minSlope = Math.min(minSlope, Math.hypot(b - a, d - b), Math.hypot(d - c, c - a));
+    }
+  }
+  assert.ok(crevasse > 1000 && cells > 1000, `${crevasse} vertices, ${cells} cells of crevasse`);
+  assert.ok(minSlope >= 1, `steepest flat spot of the crevasse: slope ${minSlope.toFixed(3)}`);
+});
+
+test('relief, bridge fallen (T-048): wherever the simulation walks in the gully, the drawn floor is the ground of the eyes', () => {
+  // Real games: a fall alone (way out) and the duo through the bottom (return), zigzagging from side to side of the gully.
+  const R = data.rules, profile = (s) => -LOOK.ravineDepth * (1 - Math.abs(s - CORRIDOR) / CORRIDOR);
+  let worst = 0, samples = 0, minX = Infinity, maxX = -Infinity;
+  for (const back of [false, true]) {
+    const sim = newSim(87138), st = sim.state;
+    if (back) { st.bridge.intact = false; reachHiker(sim); sim.step(inp({ thermos: 1 })); place(sim, -4, 158); } else place(sim, -4, 139);
+    const hg = heightGrid(sim.world, back, false, gridOf(sim.world), LOOK, CORRIDOR);
+    while (!st.ravine.active) sim.step(inp({ moveF: 1, yaw: back ? Math.PI : 0, run: !back }));
+    const half = gullyOf(sim.world, CORRIDOR).halfWidth, east = back ? Math.PI + 1.1 : -1.1, west = back ? Math.PI - 1.1 : 1.1;
+    let yaw = east;
+    while (st.ravine.active) {
+      if (st.player.x >= -4 + half - 1e-9) yaw = west; else if (st.player.x <= -4 - half + 1e-9) yaw = east;
+      sim.step(inp({ moveF: 1, yaw }));
+      if (!st.ravine.active) break;
+      const err = Math.abs(surfaceAt(hg, st.player.x, st.player.y) - profile(st.ravine.s));
+      worst = Math.max(worst, err); samples++;
+      minX = Math.min(minX, st.player.x); maxX = Math.max(maxX, st.player.x);
+    }
+    assert.ok(st.player.y === (back ? 142 : 156), 'out on the far bank');
+  }
+  const half = gullyOf(newSim(87138).world, CORRIDOR).halfWidth;
+  assert.ok(minX < -4 - half + 1e-9 && maxX > -4 + half - 1e-9, `both sides reached: ${minX} ${maxX}`);
+  assert.ok(samples > 600 && worst < 1e-3, `${samples} positions, worst gap ${worst} m (eyes: hauteur_yeux ${R.hauteur_yeux} above it)`);
+});
+
+test('relief, bridge intact: unchanged by T-048 (no gully, the ravine as in T-047); the fall changes nothing outside the ravine', () => {
+  for (const seed of SEEDS) {
+    for (const back of [false, true]) {
+      const w = newSim(seed).world, grid = gridOf(w), { south, north } = w.ravine;
+      const intact = heightGrid(w, back, true, grid, LOOK, CORRIDOR), fallen = heightGrid(w, back, false, grid, LOOK, CORRIDOR);
+      assert.deepEqual(heightGrid(w, back, true, grid, LOOK), intact, 'couloir_longueur is not read while the bridge stands');
+      assert.equal(intact.gully.reduce((a, b) => a + b, 0), 0);
+      let band = 0;
+      for (let j = 0; j < grid.ny; j++) {
+        for (let i = 0; i < grid.nx; i++) {
+          const k = j * grid.nx + i, y = grid.y0 + j;
+          if (w.inBand(y)) {
+            if (intact.walk[k]) continue;
+            band++;
+            assert.equal(intact.h[k], f32(-LOOK.ravineDepth * smooth(0, LOOK.ravineEdge, Math.min(y - south, north - y))));
+            assert.equal(intact.wall[k], 1);
+          } else {
+            assert.ok(intact.h[k] === fallen.h[k] && intact.wall[k] === fallen.wall[k] && intact.walk[k] === fallen.walk[k], `outside the ravine at ${grid.x0 + i} ${y}`);
+          }
+        }
+      }
+      assert.ok(band > 1500, `${band} ravine vertices`);
+    }
   }
 });

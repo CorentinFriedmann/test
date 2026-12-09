@@ -116,6 +116,16 @@ export function createSim(data, opts = {}) {
     if (p.exposure === 'expose' && before !== 'expose') log('danger', { sub: 'vent', segment: p.segment });
   }
 
+  /** Soft wall (B1_SPEC §2.2, case 14): time spent pushing against a limit, "bord" once after borne_message_delai. */
+  function pushAgainst(blocked) {
+    const p = st.player;
+    if (blocked) {
+      const before = p.pushS;
+      p.pushS += dt;
+      if (before < pushDelay && p.pushS >= pushDelay) log('bord');
+    } else p.pushS = 0;
+  }
+
   /** Step part (1): movement (soft wall, bridge, bottom of the ravine). Returns the fall of the step ('' | 'solo' | 'duo'). */
   function move(input) {
     const p = st.player;
@@ -127,9 +137,9 @@ export function createSim(data, opts = {}) {
     if (!p.moving) { p.pushS = 0; return ''; }
     const sy = sin(p.yaw), cy = cos(p.yaw);
     const mx = -sy * f + cy * r, my = cy * f + sy * r; // forward (-sin yaw, cos yaw), right (cos yaw, sin yaw)
-    if (st.ravine.active) { // no running in the ravine (§6.3): walking pace, or the duo's
+    if (st.ravine.active) { // no running in the ravine (§6.3): walking pace, or the duo's; its sides are the soft wall
       st.distance += rescue.moveInRavine(st, mx, my, st.back ? env.speeds.duo : env.speeds.walk, dt);
-      p.pushS = 0;
+      pushAgainst(st.ravine.blocked);
       return '';
     }
     p.running = !!input.run && !st.back;
@@ -147,11 +157,7 @@ export function createSim(data, opts = {}) {
     const moved = hypot(p.x - x0, p.y - y0);
     st.distance += moved;
     if (p.running) st.distanceRun += moved;
-    if (moveOut.blocked) {
-      const before = p.pushS;
-      p.pushS += dt;
-      if (before < pushDelay && p.pushS >= pushDelay) log('bord');
-    } else p.pushS = 0;
+    pushAgainst(moveOut.blocked);
     return rescue.bridgeAfterMove(st, y0);
   }
 

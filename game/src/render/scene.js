@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { rule } from '../data/load.js';
 import { hash2 } from '../sim/rng.js';
-import { zoneGrid, heightGrid, exposedCells, rockSpots, ZONE } from './zones.js';
+import { zoneGrid, heightGrid, exposedCells, rockSpots, surfaceAt, ZONE } from './zones.js';
 import { LOOK } from './look.js';
 
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
@@ -218,18 +218,25 @@ export function createView(data, parent) {
   function grids(back, intact) {
     const key = cacheKey(back, intact);
     if (!zoneCache.has(key)) zoneCache.set(key, zoneGrid(world, back, intact, zc));
-    if (!heightCache.has(key)) heightCache.set(key, heightGrid(world, back, intact, { x0: TX0, y0: TY0, step, nx: tnx, ny: tny }, LOOK));
+    if (!heightCache.has(key)) heightCache.set(key, heightGrid(world, back, intact, { x0: TX0, y0: TY0, step, nx: tnx, ny: tny }, LOOK, corridor));
     zones = zoneCache.get(key); heights = heightCache.get(key);
   }
   let fogFar = visibility[0], followX = 0, followY = 0, rnd = 1;
   const rand = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; }; // render-only randomness (streak respawns)
   const o = new Object3D(), v3 = new Vector3();
 
-  function terrainHeight(x, y) {
+  /** Height of the nearest terrain vertex: where the rocks and the clues are set down (unchanged from T-047). */
+  function vertexHeight(x, y) {
     if (!heights) return base(y);
     const i = Math.round((x - TX0) / step), j = Math.round((y - TY0) / step);
     if (i < 0 || j < 0 || i >= tnx || j >= tny) return base(y);
     return base(y) + heights.h[j * tnx + i];
+  }
+
+  /** Height of the drawn terrain under a point, on the triangles of the mesh (T-048: exact on the slopes of the gully). */
+  function terrainHeight(x, y) {
+    const h = heights ? surfaceAt(heights, x, y) : NaN;
+    return base(y) + (Number.isNaN(h) ? 0 : h);
   }
 
   function applyState(back, intact) {
@@ -248,7 +255,7 @@ export function createView(data, parent) {
       const k = j * tnx + i, y = TY0 + j * step, x = TX0 + i * step;
       tPos[k * 3 + 1] = base(y) + heights.h[k];
       const w = heights.wall[k];
-      if (heights.h[k] < 0) cTmp.copy(cRavine);
+      if (heights.h[k] < 0 && heights.wall[k] > 0) cTmp.copy(cRavine); // ravine rock; the gully floor (wall 0) is snow
       else cTmp.copy(cSnow).lerp(cRock, smooth(0.25, 0.9, w) * (0.55 + 0.45 * hash2(i, j, 5)));
       tCol[k * 3] = cTmp.r; tCol[k * 3 + 1] = cTmp.g; tCol[k * 3 + 2] = cTmp.b;
     }
@@ -278,7 +285,7 @@ export function createView(data, parent) {
       const r = spots[n];
       const [lo, hi] = r.low ? LOOK.rockLow : LOOK.rockHigh;
       const sc = lo + (hi - lo) * r.h2;
-      o.position.set(r.x, terrainHeight(r.x, r.y) + sc * 0.25, -r.y);
+      o.position.set(r.x, vertexHeight(r.x, r.y) + sc * 0.25, -r.y);
       o.scale.set(sc * (0.9 + 0.5 * r.h1), sc * (0.6 + 0.4 * r.h2), sc);
       o.rotation.set(r.h1 * 3, r.h2 * 6.28, 0);
       o.updateMatrix();
@@ -312,7 +319,7 @@ export function createView(data, parent) {
     const st = sim.state, N = world.nodes;
     applyState(st.back, st.bridge.intact);
     placeRocks();
-    const at = (m, x, y, h) => m.position.set(x, terrainHeight(x, y) + h, -y);
+    const at = (m, x, y, h) => m.position.set(x, vertexHeight(x, y) + h, -y);
     at(flagPole, N.F.x, N.F.y, 1.4); at(flag, N.F.x + 0.42, N.F.y, 2.5);
     at(bag, N.F.x + 0.9, N.F.y + 0.5, 0.2); bag.rotation.y = 0.4;
     at(glove, N.G.x, N.G.y, 0.07); glove.rotation.y = 0.7;
