@@ -56,6 +56,7 @@
 | T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | VALIDÉ AVEC RÉSERVES |
 | T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | VALIDÉ AVEC RÉSERVES |
 | T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | VALIDÉ AVEC RÉSERVES |
+| T-048 | Correction de la panne du fond du ravin (essai B1, §7.5 « panne technique ») | gameplay-programmer | T-047, `ESSAI_B1.md` | EN COURS |
 
 ---
 
@@ -644,3 +645,52 @@
   - **L1, `game-designer`** : `docs/design/B1_SPEC.md` v1.2, précisions seulement (§2.2 règle d'exposition telle que codée, §11.2 minute = pas ÷ fréquence, §12.1 seuil de durée réservé aux lots de 20, §12.2 et §12.3 comportement des automates, en-tête et journal) ; aucun CSV ni texte gelé modifié
   - **L2, `technical-director`** : `docs/tech/NORMES_CODE.md` §3, §5, §7 et §8 mis à jour (plus aucune référence ESTRAN hors historique) et bandeau de deux lignes en tête de `docs/tech/ARCHITECTURE.md`
 - **Contexte / références** : Dernière tâche avant l'essai du propriétaire : après sa validation, la Coordination publie le fichier au même lien que le prototype P2 et pose au propriétaire les questions du formulaire (minute et raison de l'arrêt). Le son, les visuels soignés et l'automatisation étendue ne sont décidés qu'après le verdict de la Boss sur l'essai B1 (critère de T-044). Mode économe.
+
+### T-048 : Correction de la panne du fond du ravin (essai B1, §7.5 « panne technique »)
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-047, lecture de l'essai (`production/validations/ESSAI_B1.md`) · **Jalon** : Essai B1, nouvel essai unique · **Statut** : EN COURS
+- **Contexte** : `ESSAI_B1.md` §2. Au fond du ravin, toute poussée hors de l'axe d'une rive à l'autre est jetée sans réponse (D1), et le couloir de remontée n'est pas dessiné (D2). Correction limitée par le §7.5 du critère gelé : la panne est corrigée ; aucune règle, aucun texte, aucune valeur ne change.
+- **Livrables** : `game/src/sim/` (ravin seulement), `game/src/render/` (ravin seulement), `game/tests/unit/`, `game/tests/e2e/`, `game/captures/b1-ravin-*.png`, remise dans `docs/tech/revues/`.
+- **Critères d'acceptation** :
+  - [ ] **Reproduction** : un test unitaire, graine 87138, mène le joueur à P puis lui fait traverser le pont en courant. Le pont cède au premier passage (tirage 0,5223) ; en marchant, il tient. Le test passe avant et après la correction : la chute n'est pas la panne.
+  - [ ] **Plus aucune commande sans effet au fond (D1)**. Le test unitaire couvre :
+    - les situations : après une chute seul, après une chute à deux, et dans le passage par le fond après un effondrement, à l'aller comme au retour ;
+    - les poussées : avancer avec le regard dans chacune des 8 directions (N, NE, E, SE, S, SO, O, NO), et pas de côté à gauche et à droite, regard au nord ;
+    - le résultat attendu : en 2,5 s de jeu au plus, le joueur se déplace d'au moins 0,5 m, ou bien le journal reçoit l'événement `bord` (« Trop raide par là. »), comme partout ailleurs (§2.2, cas limite 14).
+  - [ ] **Sortie inchangée** : pousser vers une rive fait toujours sortir en 24 m, à la marche ou au pas du duo, jamais en courant. Le test existant de `b1-cases.test.js` (nombre de pas exact) reste inchangé et vert. Les événements `danger couloir` sont identiques.
+  - [ ] **Couloir visible et rendu conforme à la simulation (D2)** :
+    - dans l'état « pont effondré » seulement, le relief dessine un couloir de remontée vers chaque rive ; hors du couloir, aucun fond plat qui ait l'air praticable ;
+    - un test unitaire du relief (`render-zones.test.js`) le vérifie, comme le critère A4 de T-047 pour le reste du versant ;
+    - au fond et pendant toute la remontée, les yeux restent à `hauteur_yeux` au-dessus du sol dessiné, à 0,5 m près (contrôle e2e par `info().ground`) ;
+    - l'état « pont intact » n'est pas modifié.
+  - [ ] **Touches réelles (e2e Chromium)** : graine 87138, chute, puis Q (ou A), D, et avancer regard à l'est. À chaque fois, un mouvement ou « Trop raide par là. » affiché en 2,5 s au plus. Ensuite, avancer vers la rive : sortie et étape 4.
+  - [ ] **Captures 1280×720**, graine 87138, après la chute : regard vers la rive visée, vers l'autre rive, vers l'est, vers l'ouest, et à mi-remontée. Elles sont versées (`captures/b1-ravin-*.png`) et jointes à la remise. Depuis le fond, face à la rive visée, le couloir se voit sans texte (jugé par la Boss).
+  - [ ] **Automates inchangés** :
+    - résumés des trois profils identiques à ceux du commit `0c668de` (issue, durée au pas près, choix, temps morts, distance à 0,01 m près) sur les graines 1-20, 21-40 et 1001-2000 ;
+    - paires de correction de T-046 identiques ;
+    - parité Node / Chromium (A3) ;
+    - `npm run all` exécuté réellement, code 0, sortie jointe.
+  - [ ] **Budgets** :
+    - fichier construit sous 1,5 Mio (nouvelle taille déclarée) ;
+    - aucune requête réseau ;
+    - aucun shader compilé en cours de partie (tout nouveau maillage passe par `compile()`) ;
+    - au plus 3 appels de dessin de plus au fond du ravin qu'aujourd'hui (`info().calls`).
+  - [ ] **Stockage (contrôle, sans changement de code)** : test e2e. Un navigateur qui contient la séance répondue de la version précédente (clé `dpc-b1-v1.2`) ouvre l'accueil et commence une nouvelle séance, dont la ligne commence par `B1 v1.2 · P1 :`.
+  - [ ] **Remise** :
+    - liste des fichiers modifiés ;
+    - avant et après pour chaque ligne du tableau du §2.3 de `ESSAI_B1.md` ;
+    - texte d'action affiché au fond, à mi-remontée et en haut (table du §9.3 inchangée) ;
+    - captures ;
+    - revue du technical-director avant la Boss.
+- **Interdits (ce qui ne bouge pas)** :
+  - **Aucune valeur** : `git diff` vide sur les sept `docs/design/data/b1_*.csv` et sur `game/data/` (probabilités du pont, 24 m, vitesses, pertes, rayons, largeurs).
+  - **Aucun texte** : `b1_textes.csv` intact ; invites, HUD, accueil, pause, arrêt, fin et formulaire inchangés.
+  - **Aucune règle** :
+    - tirage du pont et effets de la chute ;
+    - allure au fond (marche ou pas du duo, jamais la course) et exposition « normal » ;
+    - événements du §7.1, étapes, plancher, fins de partie ;
+    - guidage : table du §9.3 et `game/src/ui/guidance.js`, conditions comprises ; repère toujours absent aux étapes 2 à 5.
+  - **Aucune mécanique nouvelle** : pas de sortie automatique, pas de téléportation, pas de touche d'escalade, pas de flèche ni de repère vers la sortie.
+  - **Hors du ravin, rien** : aucun autre changement visuel (la remarque du propriétaire sur les graphismes n'est pas traitée ici), pas de son ; formulaire, ligne `B1 v1.2`, séance et stockage inchangés.
+  - **Documents** : `docs/vision/CONCEPT_B_WEB.md`, `docs/design/B1_SPEC.md` et les validations ne sont pas modifiés. Fichiers touchés limités à `game/src/sim/rescue.js`, `sim.js`, `world.js`, `game/src/render/` et aux tests ; tout autre fichier est justifié dans la remise.
+  - **Propriétaire** : rien ne lui est envoyé, et rien n'est publié avant ma validation de T-048.
+- **Effort** : S à M, environ 3 sessions (production, revue de pôle, Boss).
