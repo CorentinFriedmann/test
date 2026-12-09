@@ -228,3 +228,15 @@ Si le propriétaire pose une question sur le jeu, la seule réponse est celle du
 - Je n'ai pas relancé `npm run all` : je n'ai rien changé au code.
 
 VERDICT ESSAI B1 : NON CONCLUANT (essai invalide ; panne technique prouvée ; correction T-048, puis un seul nouvel essai)
+
+## Arbitrage du 2026-12-09 : élargissement de la fiche T-048 (rochers suspendus hors du ravin)
+
+- **2026-12-09, Boss** : OUI, le défaut des rochers suspendus au retour (`REMISE_T-048.md`, fin : 13 rochers de 0,37 à 3,35 m, déjà présents dans la version jouée au premier essai) entre dans T-048 comme correction de panne au sens du §7.5. C'est un défaut technique, le rendu contredit son propre relief, et sa correction ne change ni règle, ni texte, ni valeur. Le laisser dans le nouvel essai unique serait une faute.
+- **Limite exacte** :
+  - fichiers : `game/src/render/scene.js`, les fonctions pures déjà créées dans `game/src/render/zones.js` par C1, et les tests ;
+  - seule change la hauteur de pose des rochers hors de la bande du ravin, recalculée sur le relief de l'état en cours, comme en C1 ;
+  - emplacements (x, y), nombre, taille, rotation et teinte inchangés ;
+  - dans les états de l'aller, poses identiques au bit près à `5115c36` ;
+  - tests unitaire et e2e : aucun rocher ne dépasse le sol dessiné (hauteur ≤ 0 m) dans les quatre états ;
+  - automates : 0 différence avec `0c668de`, empreinte de télémétrie comprise.
+- **Pour la suite** : l'exception « Hors du ravin, rien » de la fiche T-048 se limite à ce point. Tout autre défaut trouvé hors du ravin est signalé, et il n'est pas corrigé sans mon arbitrage.
