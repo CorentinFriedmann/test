@@ -1,6 +1,8 @@
 # Revue de pôle : T-048, correction de la panne du fond du ravin (essai B1, « DERNIÈRE POSITION CONNUE »)
 
 > **Ne pas transmettre au propriétaire** : ce document décrit le fond du ravin et ses sorties. Il ne doit rien en savoir avant le nouvel essai (`ESSAI_B1.md`, §7.2 et §7.8 du critère).
+>
+> **Avis en vigueur** : **FAVORABLE AVEC RÉSERVES**, après la contre-vérification du cycle 1 (commit `634c5ad`), en fin de document. L'avis défavorable ci-dessous porte sur le commit `12522f2` et reste ici pour l'historique.
 
 - **Relecteur** : `technical-director`. Revue de pôle avant la Boss, en mode économe : revue ciblée sur les cinq points demandés par la Coordination. Priorité : tout ce qui peut encore bloquer ou dérouter un joueur au fond du ravin ou autour.
 - **Date** : 2026-12-09.
@@ -187,3 +189,111 @@ Hors de la liste de la fiche, il y a aussi `game/README.md` (description des fic
 5. **Hors périmètre, mais sur le chemin de l'essai** : D3 (texte d'action « …ou par les rochers » au fond) n'est pas corrigé, conformément à `ESSAI_B1.md` §3.2. Ce risque résiduel est accepté : le bord répond désormais « Trop raide par là. ».
 
 Revue TD : corrections exigées (B1 bloquant pour l'essai ; C1 à corriger dans le même retour).
+
+---
+
+## Contre-vérification (cycle 1)
+
+- **Date** : 2026-12-09.
+- **Objet** :
+  - commit `634c5ad`, diff depuis `916c7c4` (`world.js`, `sim.js`, `render/scene.js`, `render/zones.js`, tests) ;
+  - fin de `docs/tech/revues/REMISE_T-048.md` (retour du cycle 1, puis ajout autorisé par la Boss) ;
+  - arbitrage de la Boss en fin de `production/validations/ESSAI_B1.md`.
+- **Périmètre** : seulement les quatre points demandés par la Coordination. Mêmes méthodes qu'au premier passage : vraies touches dans Chromium, boucle de jeu réelle, graine 87138. Mes scripts restent dans le dossier temporaire de la session.
+
+### Avis final : **FAVORABLE AVEC RÉSERVES**
+
+- **B1 et C1 sont corrigés**, de même que l'ajout de la Boss (rochers hors du ravin). La panne D1 n'est pas revenue.
+- **Le chemin des rochers et les deux rives restent praticables.**
+- **Contrôles** :
+  - `npm run all` : code 0 ;
+  - automates identiques à `0c668de`, empreinte de télémétrie comprise ;
+  - données et interface inchangées.
+- **Il reste deux réserves, aucune bloquante** :
+  - R1 est plus grand que ce qu'annonce la remise (jusqu'à 5 m, pas 1,46 m). Je le juge acceptable pour l'essai, avec une piste de correction laissée à la Boss ;
+  - un liseré de « marche dans le vide » existe déjà au bord du passage des rochers. Il est plus profond une fois le pont effondré.
+
+**Revue TD : OK avec réserves** (R1 et bords du passage des rochers, à connaître ; aucune correction exigée avant l'essai).
+
+### C1.1 B1 : rejoué avec de vraies touches (point 1)
+
+| Chemin rejoué | Résultat |
+|---|---|
+| Seul : chute en courant, S jusqu'à la rive sud (sortie à x = -3,18), quelques pas sur la rive, puis avancer au nord jusqu'à la rive nord | Entrée dans le couloir au premier pas dans la bande ; **aucun recul** (0,00 m vers le sud en avançant) ; **écart des yeux de 0,013 m au plus** sur tout le trajet ; sortie au nord et étape 4. Le seul écart au pas normal est le retour sur l'axe à l'entrée (0,82 m de côté, soit R1) |
+| À deux : chute du duo (tirage 0,2104), D, sortie par P avec Maj (x = -5,33), puis avancer au nord jusqu'à la rive nord | Aucun recul ; écart des yeux de 0,010 m au plus ; retour sur l'axe de 1,33 m à l'entrée (R1) ; sortie au nord |
+| Chemin des rochers après l'effondrement : sortie par P, puis D1, D1e, D2, D2e, J2 et L au clavier | **Praticable de bout en bout**, sans saut et sans écart des yeux (0,000 m) ; étape 4 à l'arrivée sur la rive nord |
+| Depuis la terrasse du tronçon T24 (dans la bande, à l'est du couloir), avancer à l'ouest vers le couloir | Mur souple à x = 1,00 et « Trop raide par là. » ; pas d'entrée dans le couloir, pas de téléportation (`sim.js:151` fait ce qu'elle dit) |
+| Depuis P, avancer à l'est en déviant un peu au nord (14°) | Au premier pas dans la bande du pont, on entre dans le couloir, ce qui est cohérent avec le bord dessiné. Avec un départ décalé, on revient sur l'axe (3 m mesurés, R1) ; puis le bord du couloir répond « Trop raide par là. ». Reculer d'un pas ramène sur la rive. Rien de bloquant |
+| Panne D1, vérifiée de nouveau : Q, D contre le bord, est + Maj contre le bord, ouest, sud-est, nord-ouest regard en l'air, reculer regard au sol | Chaque touche répond (mouvement de 0,5 m en 0,97 à 1,17 s, ou « Trop raide par là. » contre le bord) ; écart des yeux de 0,009 m au plus. **La panne n'est pas revenue** |
+
+**Les deux rives** :
+- la condition de `world.js:82` ne vaut que dans la bande du ravin (y entre 142 et 156 exclus) et pont effondré ;
+- la rive sud (y ≤ 142) et la rive nord (combe, y ≥ 156) sont donc inchangées ;
+- avec le pont intact, rien ne change (`!intact`) ; les tests unitaires le vérifient point par point (`b1-ravine.test.js:289`).
+
+Les trois nouveaux tests unitaires couvrent bien ma reproduction : sortie par P seul et à deux, sortie décalée, terrasse de T24.
+
+### C1.2 Rochers : C1 et ajout de la Boss (point 2)
+
+- **Pose** :
+  - `placeRocks()` est rappelé à chaque changement d'état (`scene.js:271`) ;
+  - seule la hauteur change (`rockPose` de `zones.js` : position x et y, taille, rotation et teinte inchangées) ;
+  - dans les états de l'aller, la pose hors du ravin est celle de T-047 par construction, puisque le relief hors de la bande est identique.
+- **Mesure à moi, plus stricte que celle du programmeur** : pour chaque rocher et chaque sommet du dodécaèdre réel, j'ai comparé le sommet au sol dessiné juste sous lui. Le calcul est fait dans les quatre états (aller ou retour, pont intact ou effondré), des deux côtés de la fourche (98 et 95 rochers) :
+  - **aucun rocher n'a tous ses sommets au-dessus du sol** : chacun traverse le sol en au moins un point, donc aucun ne flotte ;
+  - avec la mesure du programmeur (point le plus bas du rocher moins sol le plus haut sous lui), je retrouve **-0,266 m au plus** dans les huit cas.
+- **Le choix de mesure du programmeur est acceptable.** Sa mesure (« le rocher touche le sol quelque part ») est un peu plus faible que la mienne, mais ma mesure stricte la confirme.
+- **Le rocher à +0,366 m sous son centre** est en (32,6 ; 56,5), dans le vallon. Il est enfoncé de 1,22 m dans la pente côté amont, et son côté aval est dégagé, comme un bloc posé dans une pente. Il est inchangé depuis T-047 (les états de l'aller doivent rester identiques au bit près). Ce n'est pas un défaut.
+- **Rien d'autre ne bouge hors du ravin**, à l'image : même méthode qu'au §6, version `634c5ad` contre `0c668de` (départ, à P face au pont intact, à P regard à l'est, combe après la chute). Seuls les flocons et les traînées de vent diffèrent, et la vue de la combe ne diffère que de 32 pixels.
+- **Code** : les autres changements de `scene.js` sont R2 (randonneur posé sur le sol dessiné, seulement dans la bande du pont effondré) et `rockLift`, une mesure lue uniquement par le crochet de test `info()`.
+
+### C1.3 R1 laissé : acceptable pour l'essai, mais plus grand qu'annoncé (point 3)
+
+- **Rectificatif** : R1 n'est pas « un pas de côté de 1,46 m au plus », et ma revue initiale le sous-estimait aussi (« 3,5 m », au §4 et dans R1).
+  - On revient sur l'axe en entrant dans le couloir **depuis n'importe quel point de la rive situé dans la bande du pont**, soit jusqu'à 5 m de l'axe de chaque côté.
+  - J'ai mesuré, vraies touches, **4,24 m de côté en un seul pas** sur la rive nord, de (0,24 ; 156,05) à (-4,00 ; 156,00).
+  - Les 1,46 m ne valent que pour un joueur qui ressort décalé puis rentre aussitôt.
+- **Où on le rencontre** :
+  - au retour, après un effondrement à l'aller : le duo arrive de la combe sur la rive nord, souvent hors de l'axe ;
+  - en partant de P vers les rochers avec un cap un peu au nord (3 m mesurés).
+- **Le défaut existait déjà dans la version jouée.**
+- **Mon avis : acceptable pour l'essai.**
+  - C'est un décalage d'une image, à hauteur de rive (les yeux ne changent pas de hauteur).
+  - Il pose le joueur exactement en haut de la rampe dessinée, d'où il descend normalement.
+  - Rien ne bloque, et rien de ce qu'on voit ensuite ne le contredit.
+  - C'est sans commune mesure avec B1 (3 s de marche dans le vide puis 5 m de recul).
+- **Piste, si la Boss veut l'éliminer** (non exigée) :
+  - n'autoriser l'entrée depuis une rive que dans la largeur du couloir dessiné (±1,46 m de l'axe) ;
+  - ailleurs dans la bande du pont, appliquer le mur souple, ce qui correspond au dessin, puisque le bord de la crevasse s'y voit ;
+  - les automates entrent à 0,15 m de l'axe au plus, donc ils ne seraient pas touchés ;
+  - mais on change l'endroit où l'on peut entrer dans le couloir : c'est à la Boss de dire, au sens du §7.5, si c'est une correction de panne ou un changement de règle.
+
+### C1.4 Exécution réelle (point 4)
+
+| Contrôle | Résultat |
+|---|---|
+| `npm run build`, puis `npm run all` | **code 0** (4 min 50 s) ; unitaires 118/118 ; `test:b1` 3/3 ; b1-core 21/21 (parité A3 comprise) ; b1-game 127/127 ; lint vert. Fichier de **676 199 octets**, comme la remise |
+| Rapport `test:b1` comparé à `0c668de` | **diff vide** (85 lignes, seules les lignes `duration_ms` retirées) |
+| Automates : ma propre comparaison, 3 profils × 1 040 graines | **SHA-256 des résumés et des télémétries identiques à `0c668de`** (prudent `86428b36…` / `8f92ec24…`, imprudent `1036cbcc…` / `7c364b63…`, passif `1bad0241…` / `f8c9e6b9…`) ; passages par le fond : 506, 795 et 634 |
+| `git diff 0c668de 634c5ad -- docs/design/data game/data game/src/ui docs/vision docs/design` | **vide** |
+
+### C1.5 Réserve et remarques
+
+- **Réserve (préexistante, non bloquante) : bords du passage des rochers.**
+  - Le maillage a un pas de 1 m. Au bord d'un sol marchable qui donne sur le ravin, il descend entre le dernier sommet marchable et le premier sommet du ravin. Un joueur collé au bord peut donc se trouver au-dessus du sol dessiné, sur une bande de moins de 1 m.
+  - Mesure sur tous les points marchables de la bande :
+    - pont intact : 6,7 % des points ont le sol dessiné à plus de 1 m sous les pieds, identique à `0c668de` (T-047), pire cas 7,00 m ;
+    - pont effondré, en `634c5ad` : 6,9 %, pire cas **9,96 m**, parce que la crevasse est plus profonde que l'ancienne tranchée ;
+    - pont effondré, en `0c668de` : 22,8 %, à cause de la zone de T24 maintenant supprimée.
+  - Au total, B1 réduit fortement le défaut. Ce qui reste est un liseré au bord du passage des rochers et de la terrasse de T24 : c'est le cas mesuré au clavier, 5,24 m au mur souple de la terrasse.
+  - Il ne se voit qu'en se collant au bord et en regardant à ses pieds. Je ne demande rien pour l'essai : le corriger toucherait la règle de relief de T-047 hors du couloir.
+- **R2** est fait comme proposé. R3 et R4 sont inchangés, sans effet sur l'essai.
+- **Normes** : `placeRocks` alloue un petit objet par rocher (`rockPose`), mais seulement aux changements d'état (deux fois par partie au plus), pas à chaque image. C'est acceptable.
+
+### C1.6 Points pour la Boss
+
+1. **B1** : la correction (`world.js:82`, `sim.js:151`) rend la bande du pont non marchable une fois le pont effondré, et l'on n'entre dans le couloir que depuis une rive. Il reste à confirmer qu'au sens du §7.5, c'est une correction de panne et non un changement de règle ; mon avis est que oui. Aucune valeur ne change, les automates sont identiques, et la simulation rejoint ce qui est dessiné.
+2. **R1** : le décalage peut atteindre 5 m, pas 1,46 m. Je le juge acceptable pour l'essai ; la piste pour l'éliminer est au §C1.3, à décider seulement si la Boss le souhaite.
+3. **Rochers** : la mesure « touche le sol quelque part » est validée par ma mesure plus stricte (aucun rocher ne flotte, dans les quatre états et des deux côtés).
+4. **Lisibilité** : la capture `game/captures/b1-ravin-regard-naturel.png` (pitch -0,08) est désormais versée par le programmeur ; c'est sur elle que se juge le couloir vu du fond.
+5. **Liseré au bord du passage des rochers** : il est préexistant et plus profond pont effondré. À connaître ; rien n'est demandé.
