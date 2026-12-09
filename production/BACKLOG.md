@@ -56,7 +56,7 @@
 | T-045 | Spécification jouable de l'essai B1 : règles, données CSV, textes, automates de test et formulaire de fin | game-designer | T-044 | VALIDÉ AVEC RÉSERVES |
 | T-046 | Noyau de simulation de l'essai B1 et automates de test (socle web réutilisé, ESTRAN conservé) | gameplay-programmer | T-045 | VALIDÉ AVEC RÉSERVES |
 | T-047 | Prototype jouable B1 : rendu minimal lisible, HUD, formulaire de fin et fichier HTML unique | gameplay-programmer | T-046 | VALIDÉ AVEC RÉSERVES |
-| T-048 | Correction de la panne du fond du ravin (essai B1, §7.5 « panne technique ») | gameplay-programmer | T-047, `ESSAI_B1.md` | EN REVUE BOSS |
+| T-048 | Correction de la panne du fond du ravin (essai B1, §7.5 « panne technique ») | gameplay-programmer | T-047, `ESSAI_B1.md` | VALIDÉ AVEC RÉSERVES |
 
 ---
 
@@ -647,7 +647,7 @@
 - **Contexte / références** : Dernière tâche avant l'essai du propriétaire : après sa validation, la Coordination publie le fichier au même lien que le prototype P2 et pose au propriétaire les questions du formulaire (minute et raison de l'arrêt). Le son, les visuels soignés et l'automatisation étendue ne sont décidés qu'après le verdict de la Boss sur l'essai B1 (critère de T-044). Mode économe.
 
 ### T-048 : Correction de la panne du fond du ravin (essai B1, §7.5 « panne technique »)
-- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-047, lecture de l'essai (`production/validations/ESSAI_B1.md`) · **Jalon** : Essai B1, nouvel essai unique · **Statut** : EN REVUE BOSS
+- **Assigné à** : `gameplay-programmer` · **Revue de pôle** : technical-director (code de game/) · **Dépend de** : T-047, lecture de l'essai (`production/validations/ESSAI_B1.md`) · **Jalon** : Essai B1, nouvel essai unique · **Statut** : VALIDÉ AVEC RÉSERVES
 - **Contexte** : `ESSAI_B1.md` §2. Au fond du ravin, toute poussée hors de l'axe d'une rive à l'autre est jetée sans réponse (D1), et le couloir de remontée n'est pas dessiné (D2). Correction limitée par le §7.5 du critère gelé : la panne est corrigée ; aucune règle, aucun texte, aucune valeur ne change.
 - **Livrables** : `game/src/sim/` (ravin seulement), `game/src/render/` (ravin seulement), `game/tests/unit/`, `game/tests/e2e/`, `game/captures/b1-ravin-*.png`, remise dans `docs/tech/revues/`.
 - **Critères d'acceptation** :
